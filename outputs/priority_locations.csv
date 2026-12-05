@@ -1,0 +1,16 @@
+location_id,lat,lon,asset_type,priority_rank,priority_reason,confidence,notes
+FL-001,40.50858,68.55415,road,1,trunk road (Toshkent-Jizzax road): 1.02 km inside flood footprint,high,S1A post 2020-05-05; potentially exposed only
+FL-002,40.48895,68.50081,road,2,secondary road: 0.69 km inside flood footprint,high,S1A post 2020-05-05; potentially exposed only
+FL-003,40.50612,68.51249,road,3,trunk road (Toshkent-Jizzax road): 0.63 km inside flood footprint,high,S1A post 2020-05-05; potentially exposed only
+FL-004,40.50946,68.50151,road,4,trunk road (Toshkent-Jizzax road): 0.62 km inside flood footprint,high,S1A post 2020-05-05; potentially exposed only
+FL-005,40.51243,68.55981,road,5,trunk road (Toshkent-Jizzax road): 0.35 km inside flood footprint,high,S1A post 2020-05-05; potentially exposed only
+FL-006,40.50442,68.54808,road,6,trunk road (Toshkent-Jizzax road): 0.35 km inside flood footprint,medium,S1A post 2020-05-05; potentially exposed only
+FL-007,40.5081,68.50488,settlement_edge,7,built-up area (38.4 ha) within 100 m of flood margin,uncertain,S1A post 2020-05-05; potentially exposed only; built-up double-bounce may hide water
+FL-008,40.50436,68.5412,settlement_edge,8,built-up area (22.6 ha) within 100 m of flood margin,uncertain,S1A post 2020-05-05; potentially exposed only; built-up double-bounce may hide water
+FL-009,40.60371,68.5543,settlement_edge,9,built-up area (14.6 ha) within 100 m of flood margin,uncertain,S1A post 2020-05-05; potentially exposed only; built-up double-bounce may hide water
+FL-010,40.60057,68.51798,settlement_edge,10,built-up area (13.5 ha) within 100 m of flood margin,uncertain,S1A post 2020-05-05; potentially exposed only; built-up double-bounce may hide water
+FL-011,40.61313,68.47991,cropland,11,contiguous flooded cropland block 353 ha,high,S1A post 2020-05-05; potentially exposed only
+FL-012,40.61368,68.51767,cropland,12,contiguous flooded cropland block 328 ha,high,S1A post 2020-05-05; potentially exposed only
+FL-013,40.59344,68.47629,cropland,13,contiguous flooded cropland block 299 ha,high,S1A post 2020-05-05; potentially exposed only
+FL-014,40.6054,68.53431,cropland,14,contiguous flooded cropland block 242 ha,medium,S1A post 2020-05-05; potentially exposed only
+FL-015,40.55862,68.53534,road,15,unclassified road: 3.75 km inside flood footprint,high,S1A post 2020-05-05; potentially exposed only

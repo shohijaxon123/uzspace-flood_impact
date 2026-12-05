@@ -1,0 +1,35 @@
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#0E5A73"
+backgroundColor = "#F4F7F8"
+secondaryBackgroundColor = "#E7EEF1"
+textColor = "#14232B"
+borderColor = "#CBD7DC"
+linkColor = "#0E5A73"
+baseRadius = "small"
+font = "Public Sans"
+headingFont = "Public Sans"
+baseFontSize = 15
+
+[[theme.fontFaces]]
+family = "Public Sans"
+url = "app/static/fonts/public-sans-latin.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Public Sans"
+url = "app/static/fonts/public-sans-latin-ext.woff2"
+weight = "100 900"
+
+[theme.sidebar]
+backgroundColor = "#0F3D4C"
+secondaryBackgroundColor = "#185063"
+textColor = "#E6F0F3"
+primaryColor = "#8FD0E6"
+borderColor = "#2D6578"
