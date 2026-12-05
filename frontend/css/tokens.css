@@ -1,0 +1,60 @@
+/* Design tokens — use only via these variables (sardoba-redesign spec §2). */
+:root {
+  /* surfaces & lines */
+  --bg-app: #F4F5F2;
+  --surface: #FFFFFF;
+  --surface-tint: #F1F5F9;
+  --segment-bg: #EEF0EC;
+  --border: #DDE1DA;
+  --border-control: #CBD2CC;
+  --divider: #E3E6E1;
+
+  /* text & accent */
+  --ink: #14202B;
+  --text-2: #3D4A55;
+  --text-muted: #56636E;
+  --accent: #1F5F8B;
+  --accent-strong: #163E73;
+  --nav-active-bg: #E6EEF5;
+
+  /* data: methods agreeing 1..5 */
+  --agree-1: #C9DCEB;
+  --agree-2: #9EC3DE;
+  --agree-3: #5E97C6;
+  --agree-4: #2F6AA8;
+  --agree-5: #163E73;
+  --permanent-water: #8FB3C9;
+  --exposed-road: #C2410C;
+  --field: #4D6B2F;            /* flooded cropland priority markers (not in spec palette) */
+
+  /* validation results */
+  --val-tp: #2E7D4F;
+  --val-fp: #B42318;
+  --val-fn: #B54708;
+  --val-tn: #6B7780;
+  --val-unc: #6941C6;
+
+  /* overlays on the map */
+  --overlay-dark: rgba(20, 32, 43, .85);
+  --overlay-light: rgba(255, 255, 255, .95);
+  --map-placeholder: #E9ECE2;
+
+  /* type */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* radii */
+  --r-6: 6px;
+  --r-8: 8px;
+  --r-10: 10px;
+  --r-16: 16px;
+  --r-20: 20px;
+
+  /* shadows */
+  --sh-control: 0 1px 4px rgba(0, 0, 0, .2);
+  --sh-tooltip: 0 4px 16px rgba(0, 0, 0, .18);
+  --sh-handle: 0 2px 8px rgba(0, 0, 0, .25);
+  --sh-selected: 0 0 0 4px rgba(31, 95, 139, .45);
+  --sh-threshold: 0 0 0 3px #FFF, 0 0 0 5px var(--ink);
+  --sh-sheet: 0 -4px 20px rgba(0, 0, 0, .15);
+}
