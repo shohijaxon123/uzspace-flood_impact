@@ -416,6 +416,7 @@
    "exposed_km": 0.02
   }
  ],
+ "build": "20261206010115",
  "ml": {
   "method": "ML_random_forest_selftrain",
   "flood_ha": 8759.8,

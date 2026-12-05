@@ -90,8 +90,10 @@
   const markers = {};          // location_id -> L.Marker
   let pixel = null;            // { data, w, h }
 
+  // data files change on every rebuild; meta.build busts the 1 h browser cache for images
+  const dv = (path) => `${DATA}${path}?v=${(meta && meta.build) || ""}`;
   async function getJSON(name) {
-    const r = await fetch(DATA + name);
+    const r = await fetch(DATA + name, { cache: "no-cache" });
     if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
     return r.json();
   }
@@ -110,7 +112,7 @@
         resolve();
       };
       img.onerror = () => resolve();
-      img.src = DATA + "pixelinfo.png";
+      img.src = dv("pixelinfo.png");
     });
   }
 
@@ -152,12 +154,12 @@
       map.getPane(n).style.pointerEvents = "none";
     });
 
-    layers.before = L.imageOverlay(DATA + "overlays/pre_vv.png", bounds, { pane: "before", opacity: 0.95 });
-    layers.after = L.imageOverlay(DATA + "overlays/post_vv.png", bounds, { pane: "after", opacity: 0.95 });
-    layers.change = L.imageOverlay(DATA + "overlays/d_vv.png", bounds, { pane: "change", opacity: 0.95 });
-    layers.flood = L.imageOverlay(DATA + `overlays/votes_ge${state.t}.png`, bounds, { pane: "flood", opacity: state.opacity / 100 });
-    layers.perm = L.imageOverlay(DATA + "overlays/permanent_water.png", bounds, { pane: "perm", opacity: 0.9 });
-    layers.ml = L.imageOverlay(DATA + "overlays/ml_prob.png", bounds, { pane: "ml", opacity: 0.8 });
+    layers.before = L.imageOverlay(dv("overlays/pre_vv.png"), bounds, { pane: "before", opacity: 0.95 });
+    layers.after = L.imageOverlay(dv("overlays/post_vv.png"), bounds, { pane: "after", opacity: 0.95 });
+    layers.change = L.imageOverlay(dv("overlays/d_vv.png"), bounds, { pane: "change", opacity: 0.95 });
+    layers.flood = L.imageOverlay(dv(`overlays/votes_ge${state.t}.png`), bounds, { pane: "flood", opacity: state.opacity / 100 });
+    layers.perm = L.imageOverlay(dv("overlays/permanent_water.png"), bounds, { pane: "perm", opacity: 0.9 });
+    layers.ml = L.imageOverlay(dv("overlays/ml_prob.png"), bounds, { pane: "ml", opacity: 0.8 });
     layers.upl = L.layerGroup();
 
     L.geoJSON(aoi, { interactive: false, style: { color: css("--ink"), weight: 1.5, dashArray: "6 4", fill: false } }).addTo(map);
@@ -261,7 +263,7 @@
     show(layers.ml, state.layers.ml && !!meta.ml);
     show(layers.upl, true);
     $("#legend-ml").hidden = !(state.layers.ml && meta.ml);
-    layers.flood.setUrl(DATA + `overlays/votes_ge${state.t}.png`);
+    layers.flood.setUrl(dv(`overlays/votes_ge${state.t}.png`));
     layers.flood.setOpacity(state.opacity / 100);
 
     const sw = swipeActive();
@@ -358,7 +360,7 @@
             ${segs}
             <div>Confidence <span class="conf conf-${g.confidence}">${g.confidence}</span>
               <span class="muted mono">· ${s0.lat.toFixed(5)}, ${s0.lon.toFixed(5)}</span></div>
-            <img class="chip-img" src="${DATA}${s0.chip}" loading="lazy"
+            <img class="chip-img" src="${dv(s0.chip)}" loading="lazy"
               alt="Radar evidence for #${s0.rank}: before, after, change and methods agreeing">
             <div class="muted" style="font-size:12px">Flood shows as bright before, dark after, blue in the change panel.</div>
           </div>`;
@@ -626,7 +628,7 @@
         resolve(pgrid);
       };
       img.onerror = () => reject(new Error("pointinfo.png could not be loaded"));
-      img.src = DATA + "pointinfo.png";
+      img.src = dv("pointinfo.png");
     });
   }
 

@@ -23,6 +23,7 @@ import json
 import re
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -250,10 +251,14 @@ def main():
         metrics=(json.loads(pd.read_csv(C.OUTPUTS / "validation_metrics.csv").to_json(orient="records"))
                  if (C.OUTPUTS / "validation_metrics.csv").exists() else []),
         roads_by_class=json.loads(roads_cls.round(3).to_json(orient="records")),
+        build=time.strftime("%Y%m%d%H%M%S"),
         ml=ml_meta, point_grid=point_grid,
         downloads=[f for f in DOWNLOADS if (DST / "downloads" / f).exists()],
     )
     (DST / "meta.json").write_text(json.dumps(meta, indent=1))
+    # bust browser caches of our own CSS/JS (nginx serves them with a 1 h expiry)
+    index = C.ROOT / "frontend" / "index.html"
+    index.write_text(re.sub(r'((?:css|js)/[\w-]+\.(?:css|js))(\?v=[\w-]+)?"', rf'\1?v={meta["build"]}"', index.read_text()))
     total = sum(f.stat().st_size for f in DST.rglob("*") if f.is_file()) / 1e6
     print(f"Done: {DST} ({total:.1f} MB)")
 
