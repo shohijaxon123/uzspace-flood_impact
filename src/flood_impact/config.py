@@ -41,6 +41,11 @@ USE_VH = True                 # also require VH decrease (reduces wet-soil FPs)
 DIFF_VH_THRESHOLD = -3.0
 MIN_PATCH_PIXELS = 50         # 50 px * 100 m2 = 0.5 ha minimum flood patch
 
+# --- Ensemble (see methods.py) -------------------------------------------------
+N_METHODS = 5
+LIKELY_MIN_VOTES = 3          # majority of 5 -> "likely new flood" (chosen on dev points)
+POSSIBLE_MIN_VOTES = 1        # any method -> "possible new flood" (high-recall layer)
+
 # WorldCover classes
 WC_CROPLAND = 40
 WC_BUILTUP = 50

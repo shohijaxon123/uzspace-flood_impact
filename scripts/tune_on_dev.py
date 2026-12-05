@@ -44,6 +44,28 @@ def main():
     res["correct"] = res.tp + res.tn
     print("\n=== Threshold grid on dev points (9 labelled; prefer most conservative among ties) ===")
     print(res.sort_values(["correct", "flood_ha"], ascending=[False, True]).to_string(index=False))
+    # Ensemble: per-method + per-vote-level scores on dev points
+    from flood_impact.methods import run_methods, vote
+    masks, th = run_methods(sar, perm, aoi)
+    votes = vote(masks)
+    print("\n=== Otsu thresholds (dB) ===", {k: round(v, 2) for k, v in th.items()})
+    arrays = {k: m.astype("float32") for k, m in masks.items()}
+    arrays["votes"] = votes.astype("float32")
+    s = sample_points(dev, arrays, profile)
+    print("\n=== Per-method flag (1=flood) and votes at dev points ===")
+    print(s[["point_id", "label", *masks.keys(), "votes"]].to_string(index=False))
+    lab = s[s["label"] != "uncertain"]
+    truth = lab["label"] == "flooded"
+    rows = []
+    for name in [*masks.keys(), *[f"votes>={k}" for k in range(1, len(masks) + 1)]]:
+        pred = (lab["votes"] >= int(name[-1])) if name.startswith("votes") else (lab[name] == 1)
+        area = (votes >= int(name[-1])).sum() if name.startswith("votes") else masks[name].sum()
+        rows.append(dict(method=name, tp=int((pred & truth).sum()), fp=int((pred & ~truth).sum()),
+                         fn=int((~pred & truth).sum()), tn=int((~pred & ~truth).sum()),
+                         area_ha=round(area * C.PIXEL_AREA_M2 / 1e4, 1)))
+    print("\n=== Dev-point scores per method / vote level ===")
+    print(pd.DataFrame(rows).to_string(index=False))
+
     print("\nNOTE: 9 points cannot pin a threshold — also inspect histograms of d_vv "
           "across the AOI and justify the choice physically in README.md.")
 
