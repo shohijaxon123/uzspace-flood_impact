@@ -369,3 +369,6 @@ main { flex: 1; min-height: 0; position: relative; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* highlighted table row (headline map) */
+tr.hl td { background: var(--surface-tint); font-weight: 600; }

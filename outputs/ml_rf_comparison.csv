@@ -1,0 +1,2 @@
+method,flood_ha,cropland_ha,drivable_roads_km,all_roads_km,tp,fp,fn,tn,uncertain,sample_recall,sample_precision,headline,iou_with_likely,oob_pseudo_label_agreement
+ML_random_forest_selftrain,8759.8,4394.2,31.71,73.16,9,0,5,14,8,0.64,1.0,experimental,0.785,1.0

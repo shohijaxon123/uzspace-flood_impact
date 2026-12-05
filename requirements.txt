@@ -9,6 +9,9 @@ pyogrio>=0.7
 shapely>=2.0
 pyproj>=3.6
 
+# Optional ML experiment (scripts/ml_selftrain.py)
+scikit-learn>=1.4
+
 # Plots / notebooks
 matplotlib>=3.8
 jupyterlab>=4.0

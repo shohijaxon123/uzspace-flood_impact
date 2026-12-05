@@ -73,6 +73,44 @@ true flooded area is probably **larger** than the headline value.
 Shown for transparency. The headline level (majority vote) was fixed **before** looking at these
 validation counts.
 
+### Precision, recall and F1 on the sample (`outputs/validation_metrics.csv`)
+
+Computed on the 28 points with a decided reference label (14 flooded, 14 non-flooded; the 8 uncertain
+points are excluded). Brackets: 95 % Wilson interval.
+
+| Map | Precision | Recall | F1 | Accuracy |
+|---|---|---|---|---|
+| **Ensemble ≥3 (likely, headline)** | **1.00** (0.72–1.00) | **0.71** (0.45–0.88) | **0.83** | 0.86 |
+| Ensemble ≥1 (possible) | 1.00 (0.76–1.00) | 0.86 (0.60–0.96) | 0.92 | 0.93 |
+| Ensemble ≥5 (all agree) | 1.00 | 0.50 | 0.67 | 0.75 |
+| Random Forest, self-training (experimental) | 1.00 | 0.64 | 0.78 | 0.82 |
+
+With 28 points the intervals are wide: these numbers describe the sample, **not** area-wide accuracy.
+
+### Optional ML experiment: Random Forest with self-training (`scripts/ml_selftrain.py`)
+
+The rule ensemble is our **baseline**. We also tested whether machine learning adds anything on top of it.
+There is no labelled flood map to train on (10 development points are far too few), so we used
+**self-training**: the pixels where all 5 methods agree are labelled "flood", the pixels where none fires
+are labelled "not flood" (40,000 of each). A Random Forest (150 trees) learns from 8 radar features
+(VV/VH before, after and change, VV−VH, local texture) and gives every pixel a flood probability
+(`outputs/ml_rf_flood_probability.tif`, 0–100 %).
+
+| | Rule ensemble ≥3 | Random Forest (p ≥ 0.5) |
+|---|---|---|
+| Flood area | 11,050 ha | 8,760 ha |
+| Cropland | 5,945 ha | 4,394 ha |
+| Sample TP / FP / FN | 10 / 0 / 4 | 9 / 0 / 5 |
+| Overlap with headline map (IoU) | — | 0.79 |
+
+Most important features: ΔVH (0.30), post VV (0.29), ΔVV (0.22), post VH (0.18), which supports the
+physics behind the rules. The RF behaves like a **strict 4-of-5 vote**: it accepts 97 % of 4-vote pixels and
+under 5 % of 1–3-vote pixels. Because it learns only from our own rules it cannot find flood types the rules
+never label as flood (double bounce in crops and buildings), and with no independent training data we
+cannot show it is better. **We therefore keep the transparent ensemble for all headline numbers.** The
+RF pipeline is ready to retrain if real labels become available (field reports, drone or high-resolution
+imagery), and can then be compared against this baseline.
+
 ## 4. Methodology
 
 **Idea:** calm water reflects radar away from the satellite (specular reflection) and appears
@@ -172,6 +210,8 @@ mkdir -p data && unzip uzspace_ch1_sardoba_flood_pack.zip -d data
 ```bash
 python scripts/tune_on_dev.py        # optional: dev points, threshold grid, per-method scores (~1 min)
 python scripts/run_pipeline.py       # writes all deliverables to outputs/ (~40 s)
+python scripts/sample_metrics.py     # precision / recall / F1 on the sample -> outputs/validation_metrics.csv
+python scripts/ml_selftrain.py       # optional ML experiment (needs scikit-learn), then re-run sample_metrics.py
 python scripts/build_app_assets.py   # renders map overlays + evidence chips to app/assets/
 python scripts/build_frontend_data.py  # exports data for the static frontend to frontend/data/
 streamlit run app/app.py             # interactive map
@@ -189,6 +229,9 @@ streamlit run app/app.py             # interactive map
 | `outputs/flood_votes.tif` | Per-pixel number of methods flagging flood, 0–5 (EPSG:32642) |
 | `outputs/possible_flood_extent.gpkg` | High-recall flood polygons, ≥1 method (EPSG:32642) |
 | `outputs/method_comparison.csv` | Area, exposure and sample counts per method / vote level |
+| `outputs/validation_metrics.csv` | Precision, recall, F1, accuracy (with 95 % intervals) on the sample |
+| `outputs/ml_rf_flood_probability.tif` | Experimental: Random Forest flood probability 0–100 %, 255 = no data |
+| `outputs/ml_rf_comparison.csv` | Experimental: Random Forest area, exposure and sample counts |
 
 **Interactive map** (`streamlit run app/app.py`). It runs from `app/assets/` + `outputs/` only; the data pack is not needed.
 - Switch between the before / after / change radar images and an OSM or satellite basemap.
@@ -213,6 +256,8 @@ We used AI tools during the hackathon and disclose them here, as the rules requi
   instead of a trained model, because there were only 10 labelled development points.
 - The recall-oriented design: several methods voting, with a "likely" (≥3 of 5) headline and a
   "possible" (≥1 of 5) search layer.
+- The optional ML experiment design (self-training from the 5/5 and 0/5 pixels) and the decision
+  to keep the rule ensemble as the baseline for the headline numbers.
 - Threshold selection on the 10 development points only, and the no-tuning rule for the 36
   validation points.
 - Running the pipeline on the real data, reviewing every output number, the sample-check
@@ -226,7 +271,8 @@ running `scripts/run_pipeline.py` on the supplied data pack.
 
 ```
 src/flood_impact/   config, detection, methods (ensemble), exposure, validation, priority
-scripts/            tune_on_dev.py, run_pipeline.py, build_app_assets.py
+scripts/            tune_on_dev.py, run_pipeline.py, sample_metrics.py, ml_selftrain.py,
+                    build_app_assets.py, build_frontend_data.py
 app/                Streamlit app; assets/ (chips, GeoJSON), static/ (map overlays, fonts)
 frontend/           static HTML/JS/Leaflet frontend (v2), data/ generated by build_frontend_data.py
 .streamlit/         theme (colours, Public Sans font)

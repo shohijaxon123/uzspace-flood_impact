@@ -554,16 +554,44 @@
       <p>Reference labels come from Copernicus Sentinel-2 images of 19 April and 4 May, one day before the radar image.
       The counts describe these 36 points only, not accuracy for the whole area.</p>
       <div class="counts">${strip}</div>
+      ${metricsBlock()}
+      <h3>All 36 points</h3>
       <div class="table-scroll"><table>
         <tr><th>Point</th><th>Reference</th><th>Our map</th><th>Result</th><th>Stratum</th>
           <th class="n">ΔVV, dB</th><th class="n">After VV, dB</th><th class="n">ΔVH, dB</th><th class="n">Methods agreeing</th></tr>${rows}</table></div>`;
+  }
+
+  function metricsBlock() {
+    const m = meta.metrics || [];
+    if (!m.length) return "";
+    const pc = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+    const ci = (lo, hi) => (lo == null ? "" : `<span class="muted">${Math.round(lo * 100)}–${Math.round(hi * 100)}</span>`);
+    const name = (r) => {
+      const lv = /votes>=(\d)/.exec(r.method);
+      if (lv) return `${lv[1]} of 5 methods agree${r.headline ? ` <span class="muted">(${esc(r.headline)})</span>` : ""}`;
+      if (/^ML_random_forest/.test(r.method)) return `Random Forest, self-training <span class="muted">(${esc(r.headline || "experimental")})</span>`;
+      return esc(r.method) + (r.headline ? ` <span class="muted">(${esc(r.headline)})</span>` : "");
+    };
+    const rows = m.map((r) => `<tr${r.headline === "likely" ? ' class="hl"' : ""}><td>${name(r)}</td>
+      <td class="n">${pc(r.precision)} ${ci(r.precision_ci95_low, r.precision_ci95_high)}</td>
+      <td class="n">${pc(r.recall)} ${ci(r.recall_ci95_low, r.recall_ci95_high)}</td>
+      <td class="n">${pc(r.f1)}</td><td class="n">${pc(r.accuracy)}</td></tr>`).join("");
+    return `
+      <h3>Precision, recall and F1 on the sample</h3>
+      <p>Computed on the ${m[0].n_decided} points with a clear reference label (uncertain points left out).
+      <strong>Precision</strong>: of the points we call flooded, how many really are.
+      <strong>Recall</strong>: of the truly flooded points, how many we found.
+      <strong>F1</strong> combines both. Grey numbers are 95&nbsp;% intervals: with only ${m[0].n_decided} points they are wide,
+      so these figures describe the sample, not accuracy for the whole area.</p>
+      <div class="table-scroll"><table>
+        <tr><th>Map</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th><th class="n">Accuracy</th></tr>${rows}</table></div>`;
   }
 
   function renderDownloads() {
     const desc = {
       "summary_metrics.csv": "Headline numbers and sample counts", "priority_locations.csv": "Locations to inspect first",
       "validation_results.csv": "Result for each of the 36 check points", "exposed_roads_by_class.csv": "Road km by class",
-      "method_comparison.csv": "All five methods compared", "new_flood_extent.gpkg": "Likely flood outline (GeoPackage)",
+      "method_comparison.csv": "All five methods compared", "validation_metrics.csv": "Precision, recall, F1 on the sample", "new_flood_extent.gpkg": "Likely flood outline (GeoPackage)",
       "possible_flood_extent.gpkg": "Possible flood outline (GeoPackage)", "exposed_roads.gpkg": "Road pieces in the flood (GeoPackage)",
       "exposed_cropland.tif": "Flooded cropland raster", "flood_votes.tif": "Methods agreeing per pixel (raster)",
     };

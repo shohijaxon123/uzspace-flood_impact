@@ -45,7 +45,7 @@ def _rgb(h):
 
 
 DOWNLOADS = ["summary_metrics.csv", "priority_locations.csv", "validation_results.csv",
-             "exposed_roads_by_class.csv", "method_comparison.csv", "new_flood_extent.gpkg",
+             "exposed_roads_by_class.csv", "method_comparison.csv", "validation_metrics.csv", "new_flood_extent.gpkg",
              "possible_flood_extent.gpkg", "exposed_roads.gpkg", "exposed_cropland.tif",
              "flood_votes.tif"]
 
@@ -187,6 +187,8 @@ def main():
         likely_min_votes=C.LIKELY_MIN_VOTES, n_methods=C.N_METHODS,
         levels=levels,
         comparison=json.loads(comp.to_json(orient="records")),
+        metrics=(json.loads(pd.read_csv(C.OUTPUTS / "validation_metrics.csv").to_json(orient="records"))
+                 if (C.OUTPUTS / "validation_metrics.csv").exists() else []),
         roads_by_class=json.loads(roads_cls.round(3).to_json(orient="records")),
         downloads=[f for f in DOWNLOADS if (DST / "downloads" / f).exists()],
     )
