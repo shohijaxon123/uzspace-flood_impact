@@ -4,7 +4,11 @@
 set -euo pipefail
 cd /opt/flood-app
 
-[ -x .venv/bin/python ] || python3 -m venv .venv
+# (Re)create the venv if it is missing or incomplete (e.g. created without pip)
+if [ ! -x .venv/bin/pip ]; then
+  rm -rf .venv
+  python3 -m venv .venv
+fi
 .venv/bin/pip install --quiet --disable-pip-version-check -r requirements-app.txt
 
 sudo /usr/bin/systemctl restart flood-app
