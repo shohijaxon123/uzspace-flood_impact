@@ -1,0 +1,22 @@
+# Data pack — never commit (download instructions in README.md)
+data/
+*.zip
+
+# Organizer reference documents (kept locally only)
+Challenge Book*.pdf
+Flood Impact Analysis.pdf
+README (2).md
+
+# Intermediate rasters (large); final deliverables in outputs/ ARE committed
+work/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
