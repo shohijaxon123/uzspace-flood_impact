@@ -24,6 +24,8 @@
   --agree-4: #2F6AA8;
   --agree-5: #163E73;
   --permanent-water: #8FB3C9;
+  --ml-low: #C4B5FD;            /* AI probability 50 % */
+  --ml-high: #5B21B6;           /* AI probability 100 % */
   --exposed-road: #C2410C;
   --field: #4D6B2F;            /* flooded cropland priority markers (not in spec palette) */
 

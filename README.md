@@ -76,16 +76,16 @@ validation counts.
 ### Precision, recall and F1 on the sample (`outputs/validation_metrics.csv`)
 
 Computed on the 28 points with a decided reference label (14 flooded, 14 non-flooded; the 8 uncertain
-points are excluded). Brackets: 95 % Wilson interval.
+points are excluded).
 
 | Map | Precision | Recall | F1 | Accuracy |
 |---|---|---|---|---|
-| **Ensemble ≥3 (likely, headline)** | **1.00** (0.72–1.00) | **0.71** (0.45–0.88) | **0.83** | 0.86 |
-| Ensemble ≥1 (possible) | 1.00 (0.76–1.00) | 0.86 (0.60–0.96) | 0.92 | 0.93 |
+| **Ensemble ≥3 (likely, headline)** | **1.00** | **0.71** | **0.83** | 0.86 |
+| Ensemble ≥1 (possible) | 1.00 | 0.86 | 0.92 | 0.93 |
 | Ensemble ≥5 (all agree) | 1.00 | 0.50 | 0.67 | 0.75 |
 | Random Forest, self-training (experimental) | 1.00 | 0.64 | 0.78 | 0.82 |
 
-With 28 points the intervals are wide: these numbers describe the sample, **not** area-wide accuracy.
+With 28 points one point changes a score by 7–10 %: these numbers describe the sample, **not** area-wide accuracy.
 
 ### Optional ML experiment: Random Forest with self-training (`scripts/ml_selftrain.py`)
 
@@ -229,7 +229,7 @@ streamlit run app/app.py             # interactive map
 | `outputs/flood_votes.tif` | Per-pixel number of methods flagging flood, 0–5 (EPSG:32642) |
 | `outputs/possible_flood_extent.gpkg` | High-recall flood polygons, ≥1 method (EPSG:32642) |
 | `outputs/method_comparison.csv` | Area, exposure and sample counts per method / vote level |
-| `outputs/validation_metrics.csv` | Precision, recall, F1, accuracy (with 95 % intervals) on the sample |
+| `outputs/validation_metrics.csv` | Precision, recall, F1, accuracy on the sample |
 | `outputs/ml_rf_flood_probability.tif` | Experimental: Random Forest flood probability 0–100 %, 255 = no data |
 | `outputs/ml_rf_comparison.csv` | Experimental: Random Forest area, exposure and sample counts |
 
@@ -239,6 +239,16 @@ streamlit run app/app.py             # interactive map
 - Permanent water, exposed roads, and the 36 validation points coloured by result.
 - Ranked priority list; selecting a location zooms the map and shows evidence chips (before / after / change / votes).
 - Tabs for the method explanation, the sample check and downloads.
+
+**Static frontend** (`https://flood.thrasherzone.uk/v2/`, `frontend/`), additionally:
+- **AI flood probability layer** (experimental): the Random Forest probability (≥ 50 %, violet), and the
+  probability for any pixel on hover.
+- **Check your own points** (Sample check tab): upload a CSV (`lat`, `lon`, optional `label` =
+  flooded / non_flooded / uncertain) or a GeoJSON of points. Each point is looked up in the browser on the
+  original 10 m UTM grid (`frontend/data/pointinfo.png`), so the result is identical to the pipeline
+  (the 36 check points reproduce 10 / 0 / 4 / 14 / 8). With labels it reports the 5 categories and
+  precision / recall / F1, at any agreement level 1–5; results can be downloaded as CSV and shown on the map.
+  Template: `frontend/data/downloads/example_points.csv`.
 
 ## 8. AI-assisted components (disclosure)
 

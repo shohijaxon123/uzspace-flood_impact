@@ -30,7 +30,7 @@
   // ------------------------------------------------------------ state
   const state = {
     view: "map", t: 3, img: "swipe", split: 42, radar: "images", opacity: 92,
-    layers: { flood: true, perm: true, roads: true, prio: true, val: false },
+    layers: { flood: true, ml: false, perm: true, roads: true, prio: true, val: false },
     sel: null, filter: "all", z: null, c: null,
   };
 
@@ -122,7 +122,8 @@
     if (col < 0 || row < 0 || col >= pixel.w || row >= pixel.h) return null;
     const i = (row * pixel.w + col) * 4;
     if (pixel.data[i + 3] < 128) return null;       // outside pilot boundary
-    return { votes: pixel.data[i], wc: pixel.data[i + 1], perm: pixel.data[i + 2] > 127 };
+    const b = pixel.data[i + 2];
+    return { votes: pixel.data[i], wc: pixel.data[i + 1], perm: b === 255, ml: b <= 100 ? b : null };
   }
 
   function pixelText(p) {
@@ -131,6 +132,7 @@
     if (p.perm) lines.push("Permanent water, excluded");
     else if (p.votes > 0) lines.push(`${p.votes} of 5 methods agree`);
     else lines.push("No new water detected");
+    if (!p.perm && p.ml != null && meta.ml) lines.push(`AI (Random Forest): ${p.ml}% flood probability`);
     if (WC[p.wc]) lines.push(`Land cover: ${WC[p.wc]}`);
     return lines;
   }
@@ -145,7 +147,7 @@
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
 
-    [["before", 250], ["after", 260], ["change", 270], ["flood", 380], ["perm", 390]].forEach(([n, z]) => {
+    [["before", 250], ["after", 260], ["change", 270], ["flood", 380], ["ml", 385], ["perm", 390], ["upl", 640]].forEach(([n, z]) => {
       map.createPane(n).style.zIndex = z;
       map.getPane(n).style.pointerEvents = "none";
     });
@@ -155,6 +157,8 @@
     layers.change = L.imageOverlay(DATA + "overlays/d_vv.png", bounds, { pane: "change", opacity: 0.95 });
     layers.flood = L.imageOverlay(DATA + `overlays/votes_ge${state.t}.png`, bounds, { pane: "flood", opacity: state.opacity / 100 });
     layers.perm = L.imageOverlay(DATA + "overlays/permanent_water.png", bounds, { pane: "perm", opacity: 0.9 });
+    layers.ml = L.imageOverlay(DATA + "overlays/ml_prob.png", bounds, { pane: "ml", opacity: 0.8 });
+    layers.upl = L.layerGroup();
 
     L.geoJSON(aoi, { interactive: false, style: { color: css("--ink"), weight: 1.5, dashArray: "6 4", fill: false } }).addTo(map);
 
@@ -211,9 +215,9 @@
 
   function updateClip() {
     if (!map) return;
-    const after = map.getPane("after"), flood = map.getPane("flood"), perm = map.getPane("perm");
+    const after = map.getPane("after"), flood = map.getPane("flood"), perm = map.getPane("perm"), ml = map.getPane("ml");
     if (!swipeActive()) {
-      [after, flood, perm].forEach((p) => { p.style.clip = ""; });
+      [after, flood, perm, ml].forEach((p) => { p.style.clip = ""; });
       return;
     }
     const size = map.getSize();
@@ -221,7 +225,7 @@
     const se = map.containerPointToLayerPoint(size);
     const x = nw.x + (size.x * state.split) / 100;
     const rect = `rect(${nw.y}px, ${se.x}px, ${se.y}px, ${x}px)`;
-    [after, flood, perm].forEach((p) => { p.style.clip = rect; });
+    [after, flood, perm, ml].forEach((p) => { p.style.clip = rect; });
     $("#swipe-line").style.left = `${state.split}%`;
   }
 
@@ -254,6 +258,9 @@
     show(layers.roads, state.layers.roads);
     show(layers.prio, state.layers.prio);
     show(layers.val, state.layers.val);
+    show(layers.ml, state.layers.ml && !!meta.ml);
+    show(layers.upl, true);
+    $("#legend-ml").hidden = !(state.layers.ml && meta.ml);
     layers.flood.setUrl(DATA + `overlays/votes_ge${state.t}.png`);
     layers.flood.setOpacity(state.opacity / 100);
 
@@ -555,6 +562,7 @@
       The counts describe these 36 points only, not accuracy for the whole area.</p>
       <div class="counts">${strip}</div>
       ${metricsBlock()}
+      ${checkerBlock()}
       <h3>All 36 points</h3>
       <div class="table-scroll"><table>
         <tr><th>Point</th><th>Reference</th><th>Our map</th><th>Result</th><th>Stratum</th>
@@ -565,7 +573,6 @@
     const m = meta.metrics || [];
     if (!m.length) return "";
     const pc = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
-    const ci = (lo, hi) => (lo == null ? "" : `<span class="muted">${Math.round(lo * 100)}–${Math.round(hi * 100)}</span>`);
     const name = (r) => {
       const lv = /votes>=(\d)/.exec(r.method);
       if (lv) return `${lv[1]} of 5 methods agree${r.headline ? ` <span class="muted">(${esc(r.headline)})</span>` : ""}`;
@@ -573,25 +580,219 @@
       return esc(r.method) + (r.headline ? ` <span class="muted">(${esc(r.headline)})</span>` : "");
     };
     const rows = m.map((r) => `<tr${r.headline === "likely" ? ' class="hl"' : ""}><td>${name(r)}</td>
-      <td class="n">${pc(r.precision)} ${ci(r.precision_ci95_low, r.precision_ci95_high)}</td>
-      <td class="n">${pc(r.recall)} ${ci(r.recall_ci95_low, r.recall_ci95_high)}</td>
+      <td class="n">${pc(r.precision)}</td>
+      <td class="n">${pc(r.recall)}</td>
       <td class="n">${pc(r.f1)}</td><td class="n">${pc(r.accuracy)}</td></tr>`).join("");
     return `
       <h3>Precision, recall and F1 on the sample</h3>
       <p>Computed on the ${m[0].n_decided} points with a clear reference label (uncertain points left out).
       <strong>Precision</strong>: of the points we call flooded, how many really are.
       <strong>Recall</strong>: of the truly flooded points, how many we found.
-      <strong>F1</strong> combines both. Grey numbers are 95&nbsp;% intervals: with only ${m[0].n_decided} points they are wide,
+      <strong>F1</strong> combines both. With only ${m[0].n_decided} points, one point changes a score by 7–10 %,
       so these figures describe the sample, not accuracy for the whole area.</p>
       <div class="table-scroll"><table>
         <tr><th>Map</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th><th class="n">Accuracy</th></tr>${rows}</table></div>`;
+  }
+
+  // ------------------------------------------------------------ check your own points (upload)
+  // Exact lookup on the original 10 m UTM grid (data/pointinfo.png, EPSG:32642), so results equal
+  // outputs/validation_results.csv. R = votes, G = WorldCover, B = 255 permanent water | RF prob 0-100, A = AOI.
+  let pgrid = null, uploaded = [];
+
+  function latLonToUtm(lat, lon, zone) {
+    const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+    const phi = (lat * Math.PI) / 180, lam = (lon * Math.PI) / 180, lam0 = (((zone - 1) * 6 - 180 + 3) * Math.PI) / 180;
+    const N = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2), T = Math.tan(phi) ** 2, Cc = ep2 * Math.cos(phi) ** 2;
+    const A = Math.cos(phi) * (lam - lam0);
+    const M = a * ((1 - e2 / 4 - (3 * e2 ** 2) / 64 - (5 * e2 ** 3) / 256) * phi
+      - ((3 * e2) / 8 + (3 * e2 ** 2) / 32 + (45 * e2 ** 3) / 1024) * Math.sin(2 * phi)
+      + ((15 * e2 ** 2) / 256 + (45 * e2 ** 3) / 1024) * Math.sin(4 * phi) - ((35 * e2 ** 3) / 3072) * Math.sin(6 * phi));
+    const x = k0 * N * (A + ((1 - T + Cc) * A ** 3) / 6 + ((5 - 18 * T + T * T + 72 * Cc - 58 * ep2) * A ** 5) / 120) + 500000;
+    const y = k0 * (M + N * Math.tan(phi) * (A * A / 2 + ((5 - T + 9 * Cc + 4 * Cc * Cc) * A ** 4) / 24
+      + ((61 - 58 * T + T * T + 600 * Cc - 330 * ep2) * A ** 6) / 720));
+    return [x, y];
+  }
+
+  function loadPointGrid() {
+    if (pgrid) return Promise.resolve(pgrid);
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        pgrid = { data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+        resolve(pgrid);
+      };
+      img.onerror = () => reject(new Error("pointinfo.png could not be loaded"));
+      img.src = DATA + "pointinfo.png";
+    });
+  }
+
+  function lookupPoint(lat, lon) {
+    const g = meta.point_grid;
+    const [x, y] = latLonToUtm(lat, lon, g.utm_zone);
+    const col = Math.floor((x - g.x0) / g.res_x), row = Math.floor((y - g.y0) / g.res_y);
+    if (col < 0 || row < 0 || col >= pgrid.w || row >= pgrid.h) return null;
+    const i = (row * pgrid.w + col) * 4;
+    if (pgrid.data[i + 3] < 128) return null;
+    const b = pgrid.data[i + 2];
+    return { votes: pgrid.data[i], wc: pgrid.data[i + 1], perm: b === 255, ml: b <= 100 ? b : null };
+  }
+
+  function normLabel(v) {
+    const s = String(v ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if (!s) return null;
+    if (["flooded", "flood", "water", "new_water", "yes", "y", "1", "true", "wet"].includes(s)) return "flooded";
+    if (["non_flooded", "nonflooded", "not_flooded", "no_flood", "dry", "land", "no", "n", "0", "false"].includes(s)) return "non_flooded";
+    if (["uncertain", "unknown", "unsure", "?", "maybe"].includes(s)) return "uncertain";
+    return null;
+  }
+
+  function parseUpload(text, filename) {
+    const t = text.trim();
+    if (/\.(geo)?json$/i.test(filename) || t.startsWith("{")) {
+      const gj = JSON.parse(t);
+      const feats = gj.type === "FeatureCollection" ? gj.features : gj.type === "Feature" ? [gj] : [];
+      return feats.filter((f) => f.geometry && f.geometry.type === "Point").map((f, i) => {
+        const p = f.properties || {};
+        const lk = Object.keys(p).find((k) => /^(label|class|reference|suggested_label|truth|flood(ed)?)$/i.test(k));
+        const nk = Object.keys(p).find((k) => /^(name|id|point_id)$/i.test(k));
+        return { name: nk ? p[nk] : `P${i + 1}`, lon: +f.geometry.coordinates[0], lat: +f.geometry.coordinates[1], label: lk ? p[lk] : null };
+      });
+    }
+    const lines = t.split(/\r?\n/).filter((l) => l.trim());
+    const sep = [";", "\t", ","].find((d) => lines[0].includes(d)) || ",";
+    const head = lines[0].split(sep).map((h) => h.trim().replace(/^"|"$/g, "").toLowerCase());
+    const find = (re) => head.findIndex((h) => re.test(h));
+    let iLat = find(/^(lat|latitude|y)$/), iLon = find(/^(lon|lng|long|longitude|x)$/);
+    const iLab = find(/^(label|class|reference|suggested_label|truth|flood(ed)?)$/), iName = find(/^(name|id|point_id)$/);
+    let rows = lines.slice(1);
+    if (iLat < 0 || iLon < 0) { iLat = 0; iLon = 1; rows = lines; }          // no header: lat,lon[,label]
+    return rows.map((l, i) => {
+      const c = l.split(sep).map((v) => v.trim().replace(/^"|"$/g, ""));
+      return { name: iName >= 0 ? c[iName] : `P${i + 1}`, lat: parseFloat(c[iLat]), lon: parseFloat(c[iLon]),
+        label: iLab >= 0 ? c[iLab] : (iLat === 0 && iLon === 1 && c.length > 2 && !head.includes("lat") ? c[2] : null) };
+    });
+  }
+
+  function categorize(label, flooded) {
+    if (label === "uncertain") return "uncertain";
+    if (label === "flooded") return flooded ? "correctly_detected_flooding" : "missed_flooding";
+    if (label === "non_flooded") return flooded ? "false_positive" : "correctly_non_flooded";
+    return null;
+  }
+
+  function checkerBlock() {
+    if (!meta.point_grid) return "";
+    const opts = [1, 2, 3, 4, 5].map((k) => `<option value="${k}"${k === meta.likely_min_votes ? " selected" : ""}>${k} of 5${k === meta.likely_min_votes ? " (headline)" : k === 1 ? " (possible)" : ""}</option>`).join("");
+    return `
+      <h3 id="checker">Check your own points</h3>
+      <p>Upload a CSV with <code>lat</code>, <code>lon</code> (WGS84) and optionally <code>label</code>
+      (flooded / non_flooded / uncertain), or a GeoJSON of points. Each point is looked up on our original 10&nbsp;m map
+      in your browser; nothing is uploaded to a server. With labels you get the 5 categories and precision / recall / F1.
+      Template: <a href="${DATA}downloads/example_points.csv" download>example_points.csv</a> (our 36 check points).</p>
+      <div class="checker-row">
+        <input type="file" id="chk-file" accept=".csv,.txt,.geojson,.json" aria-label="Points file">
+        <label>Map: <select id="chk-t">${opts}</select></label>
+        <button type="button" class="btn btn-outline" id="chk-map" hidden>Show on map</button>
+        <button type="button" class="btn btn-outline" id="chk-dl" hidden>Download results CSV</button>
+      </div>
+      <div id="chk-out" aria-live="polite"></div>`;
+  }
+
+  function runChecker() {
+    const t = Number($("#chk-t").value);
+    const res = uploaded.map((p) => {
+      const ok = Number.isFinite(p.lat) && Number.isFinite(p.lon);
+      const px = ok ? lookupPoint(p.lat, p.lon) : null;
+      const label = normLabel(p.label);
+      if (!px) return { ...p, label, inside: false, flooded: null, category: null, votes: null, ml: null, wc: null, perm: false };
+      const flooded = !px.perm && px.votes >= t;
+      return { ...p, label, inside: true, flooded, votes: px.votes, ml: px.ml, wc: WC[px.wc] || "", perm: px.perm,
+        category: label ? categorize(label, flooded) : null };
+    });
+    uploaded.results = res;
+    const inside = res.filter((r) => r.inside);
+    const labelled = inside.filter((r) => r.category);
+    let html = `<p><b>${res.length}</b> points read · <b>${inside.length}</b> inside the pilot area` +
+      (res.length - inside.length ? ` · ${res.length - inside.length} outside or invalid (not scored)` : "") +
+      ` · <b>${inside.filter((r) => r.flooded).length}</b> on new flood (${t} of 5 or more methods).</p>`;
+    if (labelled.length) {
+      const n = (k) => labelled.filter((r) => r.category === k).length;
+      const tp = n("correctly_detected_flooding"), fp = n("false_positive"), fn = n("missed_flooding"), tn = n("correctly_non_flooded");
+      const pc = (v) => (v == null || !Number.isFinite(v) ? "–" : `${Math.round(v * 100)}%`);
+      const P = tp + fp ? tp / (tp + fp) : null, R = tp + fn ? tp / (tp + fn) : null;
+      const F = P && R ? (2 * P * R) / (P + R) : null, A = tp + fp + fn + tn ? (tp + tn) / (tp + fp + fn + tn) : null;
+      html += `<div class="counts">${Object.entries(CAT).map(([k, [l]]) => `<div><span>${l}</span><b>${n(k)}</b></div>`).join("")}</div>
+        <p>Precision <b>${pc(P)}</b> · Recall <b>${pc(R)}</b> · F1 <b>${pc(F)}</b> · Accuracy <b>${pc(A)}</b>
+        <span class="muted">(${tp + fp + fn + tn} points with a flooded / non_flooded label)</span></p>`;
+    }
+    const rows = res.map((r) => `<tr><td class="mono">${esc(r.name ?? "")}</td><td class="n">${fmt(r.lat, 5)}</td><td class="n">${fmt(r.lon, 5)}</td>
+      <td>${r.label ? esc(r.label) : '<span class="muted">–</span>'}</td>
+      <td>${!r.inside ? '<span class="muted">outside area</span>' : r.perm ? "permanent water" : r.flooded ? "flooded" : "not flooded"}</td>
+      <td>${r.category ? `<span style="color:var(${CAT[r.category][1]});font-weight:600">${CAT[r.category][0]}</span>` : ""}</td>
+      <td class="n">${r.votes ?? ""}</td><td class="n">${r.ml != null && !r.perm ? r.ml + "%" : ""}</td><td>${esc(r.wc ?? "")}</td></tr>`).join("");
+    html += `<div class="table-scroll"><table><tr><th>Point</th><th class="n">Lat</th><th class="n">Lon</th><th>Your label</th><th>Our map</th>
+      <th>Result</th><th class="n">Methods agreeing</th><th class="n">AI probability</th><th>Land cover</th></tr>${rows}</table></div>`;
+    $("#chk-out").innerHTML = html;
+    $("#chk-map").hidden = $("#chk-dl").hidden = !inside.length;
+
+    layers.upl.clearLayers();
+    inside.forEach((r) => {
+      const tok = r.category ? CAT[r.category][1] : r.flooded ? "--accent-strong" : "--val-tn";
+      L.marker([r.lat, r.lon], { keyboard: false,
+        icon: L.divIcon({ className: "", iconSize: [16, 16], html: `<div class="um" style="background:var(${tok})"></div>` }) })
+        .bindTooltip(`<b>${esc(r.name ?? "")}</b> · ${r.perm ? "permanent water" : r.flooded ? "flooded" : "not flooded"}, ${r.votes} of 5 methods` +
+          (r.category ? `<br>${esc(CAT[r.category][0])}` : "")).addTo(layers.upl);
+    });
+  }
+
+  async function onUpload(file) {
+    const out = $("#chk-out");
+    out.innerHTML = "<p>Reading…</p>";
+    try {
+      const [text] = await Promise.all([file.text(), loadPointGrid()]);
+      uploaded = parseUpload(text, file.name);
+      if (!uploaded.length) throw new Error("no points found (need lat/lon columns or GeoJSON points)");
+      if (uploaded.length > 20000) throw new Error("too many points (max 20,000)");
+      runChecker();
+    } catch (err) {
+      out.innerHTML = `<p style="color:var(--val-fp)">Could not read the file: ${esc(err.message)}</p>`;
+    }
+  }
+
+  function downloadChecker() {
+    const res = uploaded.results || [];
+    const q = (v) => (v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+    const lines = ["name,lat,lon,label,inside_area,our_map,category,votes,ml_probability,land_cover"].concat(res.map((r) =>
+      [r.name, r.lat, r.lon, r.label, r.inside, !r.inside ? "" : r.perm ? "permanent_water" : r.flooded ? "flooded" : "non_flooded",
+        r.category, r.votes, r.ml, r.wc].map(q).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+    a.download = "sardoba_point_check.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function bindChecker() {
+    if (!$("#chk-file")) return;
+    $("#chk-file").addEventListener("change", (e) => { if (e.target.files[0]) onUpload(e.target.files[0]); });
+    $("#chk-t").addEventListener("change", () => { if (uploaded.length) runChecker(); });
+    $("#chk-dl").addEventListener("click", downloadChecker);
+    $("#chk-map").addEventListener("click", () => {
+      const pts = (uploaded.results || []).filter((r) => r.inside);
+      showView("map");
+      if (pts.length) map.fitBounds(L.latLngBounds(pts.map((r) => [r.lat, r.lon])).pad(0.2), { maxZoom: 14 });
+    });
   }
 
   function renderDownloads() {
     const desc = {
       "summary_metrics.csv": "Headline numbers and sample counts", "priority_locations.csv": "Locations to inspect first",
       "validation_results.csv": "Result for each of the 36 check points", "exposed_roads_by_class.csv": "Road km by class",
-      "method_comparison.csv": "All five methods compared", "validation_metrics.csv": "Precision, recall, F1 on the sample", "new_flood_extent.gpkg": "Likely flood outline (GeoPackage)",
+      "method_comparison.csv": "All five methods compared", "example_points.csv": "Template for “Check your own points” (lat, lon, label)", "validation_metrics.csv": "Precision, recall, F1 on the sample", "new_flood_extent.gpkg": "Likely flood outline (GeoPackage)",
       "possible_flood_extent.gpkg": "Possible flood outline (GeoPackage)", "exposed_roads.gpkg": "Road pieces in the flood (GeoPackage)",
       "exposed_cropland.tif": "Flooded cropland raster", "flood_votes.tif": "Methods agreeing per pixel (raster)",
     };
@@ -703,7 +904,8 @@
     initSheet();
     bindEvents();
     renderThreshold(); renderKpi(); renderChips(); renderCards();
-    renderMethod(); renderSample(); renderDownloads();
+    if (!meta.ml) { $("#layer-ml").hidden = true; state.layers.ml = false; }
+    renderMethod(); renderSample(); bindChecker(); renderDownloads();
     placeInspect();
     applyLayers();
     if (state.sel) markerEls(state.sel).forEach((el) => el.classList.add("is-selected"));

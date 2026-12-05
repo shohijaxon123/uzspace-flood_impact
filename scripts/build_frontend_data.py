@@ -9,8 +9,13 @@ Writes (all relative to frontend/data/):
   validation.json      36 validation points (GeoJSON) with results
   aoi.geojson, exposed_roads.geojson
   overlays/*.png       radar + flood-by-agreement overlays (EPSG:4326, same grid)
-  pixelinfo.png        R = votes 0-5, G = WorldCover class, B = 255 if permanent water,
-                       A = 255 inside AOI — read in the browser for the hover tooltip
+  pixelinfo.png        R = votes 0-5, G = WorldCover class, B = 255 if permanent water, else Random
+                       Forest flood probability 0-100 (254 = no ML data), A = 255 inside AOI.
+                       Read in the browser for the hover tooltip and the "check your own points" tool.
+  overlays/ml_prob.png optional ML experiment: RF flood probability >= 50 % (violet)
+  pointinfo.png        same channels as pixelinfo.png but on the ORIGINAL 10 m UTM grid (EPSG:32642), so the
+                       browser point checker gives exactly the values of validation_results.csv
+  example_points.csv   template for the "check your own points" upload (lat, lon, label)
   chips/*.png          radar evidence per priority location
   downloads/*          copies of the deliverables in outputs/
 """
@@ -38,13 +43,14 @@ DST = C.ROOT / "frontend" / "data"
 # Design tokens (frontend/css/tokens.css): --agree-1..5 and --permanent-water
 AGREE = ["#C9DCEB", "#9EC3DE", "#5E97C6", "#2F6AA8", "#163E73"]
 PERMANENT_WATER = "#8FB3C9"
+ML_LOW, ML_HIGH = "#C4B5FD", "#5B21B6"   # --ml-low / --ml-high
 
 
 def _rgb(h):
     return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
 
 
-DOWNLOADS = ["summary_metrics.csv", "priority_locations.csv", "validation_results.csv",
+DOWNLOADS = ["example_points.csv", "summary_metrics.csv", "priority_locations.csv", "validation_results.csv",
              "exposed_roads_by_class.csv", "method_comparison.csv", "validation_metrics.csv", "new_flood_extent.gpkg",
              "possible_flood_extent.gpkg", "exposed_roads.gpkg", "exposed_cropland.tif",
              "flood_votes.tif"]
@@ -107,6 +113,34 @@ def build_priority(prio: pd.DataFrame) -> list[dict]:
     return sorted(out, key=lambda g: g["rank"])
 
 
+def pointinfo():
+    """Exact 10 m UTM grid for the upload checker (no reprojection, no downsampling)."""
+    with rasterio.open(C.OUTPUTS / "flood_votes.tif") as src:
+        votes = src.read(1)
+        profile = src.profile
+    with rasterio.open(C.WORLDCOVER) as src:
+        wc = src.read(1)
+    with rasterio.open(C.PERM_WATER) as src:
+        perm = src.read(1) == 1
+    from flood_impact.detection import aoi_mask
+    aoi = aoi_mask(profile)
+    mlb = np.full(votes.shape, 254, dtype="uint8")
+    ml_path = C.OUTPUTS / "ml_rf_flood_probability.tif"
+    if ml_path.exists():
+        with rasterio.open(ml_path) as src:
+            r = src.read(1)
+        mlb = np.where(r <= 100, r, 254).astype("uint8")
+    rgba = np.zeros((*votes.shape, 4), dtype="uint8")
+    rgba[..., 0] = votes.astype("uint8")
+    rgba[..., 1] = wc.astype("uint8")
+    rgba[..., 2] = np.where(perm, 255, mlb)
+    rgba[..., 3] = np.where(aoi, 255, 0)
+    Image.fromarray(rgba, mode="RGBA").save(DST / "pointinfo.png", optimize=True)
+    t = profile["transform"]
+    return dict(crs=str(profile["crs"]), utm_zone=42, x0=t.c, y0=t.f, res_x=t.a, res_y=t.e,
+                width=profile["width"], height=profile["height"])
+
+
 def pixelinfo(bounds_ref):
     """Encode votes / land cover / permanent water on the overlay grid."""
     with rasterio.open(C.OUTPUTS / "flood_votes.tif") as src:
@@ -124,10 +158,18 @@ def pixelinfo(bounds_ref):
     p, _ = to_wgs84(perm, profile, Resampling.nearest)
     a, _ = to_wgs84(aoi, profile, Resampling.nearest)
     assert np.allclose(b, bounds_ref), "pixelinfo grid must match overlay bounds"
+    ml = None
+    ml_path = C.OUTPUTS / "ml_rf_flood_probability.tif"
+    if ml_path.exists():
+        with rasterio.open(ml_path) as src:
+            mlr = src.read(1).astype("float32")
+        mlr[mlr == 255] = np.nan
+        ml, _ = to_wgs84(mlr, profile, Resampling.nearest)
     rgba = np.zeros((*v.shape, 4), dtype="uint8")
     rgba[..., 0] = np.nan_to_num(v).astype("uint8")
     rgba[..., 1] = np.nan_to_num(w).astype("uint8")
-    rgba[..., 2] = np.where(np.nan_to_num(p) == 1, 255, 0)
+    mlb = np.full(v.shape, 254, dtype="uint8") if ml is None else np.where(np.isfinite(ml), np.nan_to_num(ml), 254).astype("uint8")
+    rgba[..., 2] = np.where(np.nan_to_num(p) == 1, 255, mlb)
     rgba[..., 3] = np.where(np.nan_to_num(a) == 1, 255, 0)
     Image.fromarray(rgba, mode="RGBA").save(DST / "pixelinfo.png", optimize=True)
 
@@ -147,6 +189,15 @@ def pixelinfo(bounds_ref):
     img[m, :3] = _rgb(PERMANENT_WATER)
     img[m, 3] = 255
     Image.fromarray(img, mode="RGBA").save(DST / "overlays" / "permanent_water.png", optimize=True)
+    if ml is not None:   # RF probability >= 50 %, light -> deep violet
+        img = np.zeros((*vi.shape, 4), dtype="uint8")
+        pr = np.nan_to_num(ml)
+        m = (pr >= 50) & inside & (np.nan_to_num(p) != 1)
+        t = np.clip((pr - 50) / 50, 0, 1)
+        lo, hi = np.array(_rgb(ML_LOW), "float32"), np.array(_rgb(ML_HIGH), "float32")
+        img[..., :3] = (lo + (hi - lo) * t[..., None]).astype("uint8")
+        img[..., 3] = np.where(m, 255, 0)
+        Image.fromarray(img, mode="RGBA").save(DST / "overlays" / "ml_prob.png", optimize=True)
     return list(v.shape)
 
 
@@ -179,6 +230,15 @@ def main():
     (DST / "priority.json").write_text(json.dumps(build_priority(prio), indent=1))
 
     shape = pixelinfo(meta_app["bounds"])
+    point_grid = pointinfo()
+
+    # template for the upload checker: the 36 check points with their reference label
+    from flood_impact.validation import load_val_points
+    vp = load_val_points()
+    pd.DataFrame({"name": vp["point_id"], "lat": vp["lat"].round(6), "lon": vp["lon"].round(6),
+                  "label": vp["suggested_label"]}).to_csv(DST / "downloads" / "example_points.csv", index=False)
+    ml_csv = C.OUTPUTS / "ml_rf_comparison.csv"
+    ml_meta = pd.read_csv(ml_csv).iloc[0].to_dict() if ml_csv.exists() else None
     roads_cls = pd.read_csv(C.OUTPUTS / "exposed_roads_by_class.csv")
     meta = dict(
         bounds=meta_app["bounds"], pixel_grid=shape,
@@ -190,6 +250,7 @@ def main():
         metrics=(json.loads(pd.read_csv(C.OUTPUTS / "validation_metrics.csv").to_json(orient="records"))
                  if (C.OUTPUTS / "validation_metrics.csv").exists() else []),
         roads_by_class=json.loads(roads_cls.round(3).to_json(orient="records")),
+        ml=ml_meta, point_grid=point_grid,
         downloads=[f for f in DOWNLOADS if (DST / "downloads" / f).exists()],
     )
     (DST / "meta.json").write_text(json.dumps(meta, indent=1))

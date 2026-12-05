@@ -39,6 +39,10 @@ Everything loads from our own domain. The only external requests are OpenStreetM
   `localStorage` (`sardoba:checked`), GeoJSON export, radar evidence per location.
 - Hover a pixel (desktop) or tap it (mobile) to see how many methods agree and its land cover,
   read from `data/pixelinfo.png`.
+- AI flood probability layer (Random Forest self-training, experimental), off by default.
+- "Check your own points" on the Sample check tab: upload CSV / GeoJSON points, get flooded / not flooded,
+  the 5 categories and precision / recall / F1 if labels are given. Exact lookup on the 10 m UTM grid
+  (`data/pointinfo.png`); nothing leaves the browser.
 - The whole view state is kept in the URL; "Copy link to this view" shares it.
 - Responsive: tablet turns the inspect list into a drawer; under 768 px the map is full screen,
   with a layers sheet and a bottom sheet.

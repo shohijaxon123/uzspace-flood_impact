@@ -358,19 +358,16 @@ with tab_valid:
                     "**Precision**: of the points we call flooded, how many really are. "
                     "**Recall**: of the truly flooded points, how many we found. **F1** combines both.")
 
-        def _pc(v, lo=None, hi=None):
-            if pd.isna(v):
-                return "–"
-            return f"{v:.0%}" + (f"  ({lo:.0%}–{hi:.0%})" if lo is not None and not pd.isna(lo) else "")
+        def _pc(v):
+            return "–" if pd.isna(v) else f"{v:.0%}"
 
         st.dataframe(pd.DataFrame({
             "Map": mt["method"] + mt["headline"].map(lambda h: f" ({h})" if h else ""),
-            "Precision (95% CI)": [_pc(r.precision, r.precision_ci95_low, r.precision_ci95_high) for r in mt.itertuples()],
-            "Recall (95% CI)": [_pc(r.recall, r.recall_ci95_low, r.recall_ci95_high) for r in mt.itertuples()],
+            "Precision": mt["precision"].map(_pc), "Recall": mt["recall"].map(_pc),
             "F1": mt["f1"].map(_pc), "Accuracy": mt["accuracy"].map(_pc)}),
             hide_index=True, width="stretch")
-        st.caption(f"With only {n} points the 95% intervals are wide: these figures describe the sample, "
-                   "not accuracy for the whole area.")
+        st.caption(f"With only {n} points, one point changes a score by 7–10%, so these figures describe "
+                   "the sample, not accuracy for the whole area.")
         st.markdown("### All 36 points")
     vt = val.rename(columns={"point_id": "Point", "suggested_label": "Reference", "model_output": "Our map",
                              "category": "Result", "stratum": "Stratum", "d_vv": "ΔVV, dB",
