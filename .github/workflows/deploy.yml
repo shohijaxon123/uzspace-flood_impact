@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "app/**"
+      - "frontend/**"
       - "outputs/**"
       - ".streamlit/**"
       - "requirements-app.txt"
@@ -37,7 +38,7 @@ jobs:
         run: |
           # Only the listed paths are synced; excluded paths (.ssh, .venv, dotfiles) are never deleted
           rsync -az --delete --exclude '.venv' --exclude '.ssh' --exclude '.local' \
-            --include 'app/***' --include 'outputs/***' --include '.streamlit/***' \
+            --include 'app/***' --include 'frontend/***' --include 'outputs/***' --include '.streamlit/***' \
             --include 'deploy/***' --include 'requirements-app.txt' --exclude '*' \
             ./ flood@${{ secrets.DEPLOY_HOST }}:/opt/flood-app/
 
