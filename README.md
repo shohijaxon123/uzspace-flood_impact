@@ -9,11 +9,9 @@ see [Deployment](#10-deployment).
 
 ## 1. Team
 
-**Team name:** _TODO_
+**Team name:** Aurora
 
-| Member | Role |
-|---|---|
-| _TODO_ | _TODO_ |
+**Selected challenge:** Challenge 1, Flood Impact Analysis (Flood Extent and Exposed Assets)
 
 ## 2. Problem & proposed solution
 
@@ -201,8 +199,28 @@ streamlit run app/app.py             # interactive map
 
 ## 8. AI-assisted components (disclosure)
 
-_TODO: list honestly, e.g. "Initial project scaffold and pipeline code drafted with
-Claude (Anthropic); thresholds, validation, and interpretation reviewed and decided by the team."_
+We used AI tools during the hackathon and disclose them here, as the rules require.
+
+**AI-assisted (Claude by Anthropic, via Claude Code):**
+- Python pipeline code drafts: `src/flood_impact/` (detection, 5-method ensemble, exposure,
+  validation, priority list) and `scripts/`.
+- Streamlit app (`app/`) and the static frontend (`frontend/`), implemented from our team's written
+  design spec (the v2 redesign brief was written by our team).
+- Deployment files (`deploy/`, `.github/workflows/deploy.yml`) and first drafts of this README.
+
+**Decided, run and checked by the team:**
+- Choice of challenge, pilot data and the overall approach: transparent SAR change detection
+  instead of a trained model, because there were only 10 labelled development points.
+- The recall-oriented design: several methods voting, with a "likely" (≥3 of 5) headline and a
+  "possible" (≥1 of 5) search layer.
+- Threshold selection on the 10 development points only, and the no-tuning rule for the 36
+  validation points.
+- Running the pipeline on the real data, reviewing every output number, the sample-check
+  results and the stated limitations.
+- UI direction and redesign requirements, deployment target and server setup approval.
+
+AI-generated outputs were not accepted as evidence on their own: every reported number comes from
+running `scripts/run_pipeline.py` on the supplied data pack.
 
 ## 9. Repository structure
 
