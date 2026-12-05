@@ -7,9 +7,9 @@ capped per tier (TIER_CAP) so the list mixes asset types:
   Tier 3  cropland        — largest contiguous flooded cropland blocks (>= 5 ha)
   Tier 4  road            — minor drivable roads (tertiary/unclassified/residential/...)
 
-Confidence from SAR signal strength at the location:
-  high      d_vv <= -6 dB (strong, unambiguous darkening)
-  medium    otherwise
+Confidence from ensemble agreement (max votes within 25 m of the location):
+  high      all methods agree
+  medium    majority agrees
   uncertain settlement edges (radar double-bounce near buildings hides water)
 """
 from __future__ import annotations
@@ -25,7 +25,6 @@ from . import config as C
 MAIN_ROADS = {"motorway", "trunk", "primary", "secondary"}
 SETTLEMENT_BUFFER_PX = 10        # 100 m around flood
 DEDUP_DISTANCE_M = 500           # merge road pieces of same class closer than this
-HIGH_CONF_DVV = -6.0
 MIN_ROAD_KM = 0.05              # ignore tiny clipped slivers (<50 m)
 TIER_CAP = {1: 6, 2: 4, 3: 4, 4: 2}  # max candidates per tier -> diverse list
 
@@ -75,7 +74,7 @@ def _road_candidates(exposed_roads: gpd.GeoDataFrame):
     return out
 
 
-def build_priority(flood, exposed_crop, exposed_roads, profile, d_vv=None, top_n: int = 15):
+def build_priority(flood, exposed_crop, exposed_roads, profile, votes=None, top_n: int = 15):
     rows = _road_candidates(exposed_roads)
 
     for x, y, ha in _component_centroids(exposed_crop, profile, min_px=500):
@@ -95,16 +94,20 @@ def build_priority(flood, exposed_crop, exposed_roads, profile, d_vv=None, top_n
     df = df[df.groupby("tier").cumcount() < df["tier"].map(TIER_CAP)]
     df = df.head(top_n).reset_index(drop=True)
 
-    # Confidence from SAR change at the location
+    # Confidence = ensemble agreement (votes out of N_METHODS) near the location
     conf = []
     inv = ~profile["transform"]
     for _, row in df.iterrows():
-        if row["asset_type"] == "settlement_edge" or d_vv is None:
-            conf.append("uncertain" if row["asset_type"] == "settlement_edge" else "medium")
+        if row["asset_type"] == "settlement_edge":
+            conf.append("uncertain")
+            continue
+        if votes is None:
+            conf.append("medium")
             continue
         c, r = inv * (row["x"], row["y"])
-        v = d_vv[int(r), int(c)]
-        conf.append("high" if np.isfinite(v) and v <= HIGH_CONF_DVV else "medium")
+        r, c = int(r), int(c)
+        v = int(votes[max(r - 2, 0):r + 3, max(c - 2, 0):c + 3].max())
+        conf.append("high" if v >= C.N_METHODS else "medium" if v >= C.LIKELY_MIN_VOTES else "uncertain")
     df["confidence"] = conf
 
     gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df.x, df.y), crs=C.CRS).to_crs("EPSG:4326")

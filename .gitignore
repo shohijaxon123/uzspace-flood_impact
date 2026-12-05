@@ -20,3 +20,12 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# Local Claude Code settings / hooks (per developer)
+.claude/settings.local.json
+
+# Agent tooling installed locally (impeccable, skills)
+.agents/
+.claude/
+.opencode/
+skills-lock.json
