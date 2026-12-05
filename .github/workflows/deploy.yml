@@ -1,0 +1,45 @@
+name: Deploy app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "outputs/**"
+      - ".streamlit/**"
+      - "requirements-app.txt"
+      - "deploy/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Sync files
+        run: |
+          # Only the listed paths are synced; excluded paths (.ssh, .venv, dotfiles) are never deleted
+          rsync -az --delete --exclude '.venv' --exclude '.ssh' --exclude '.local' \
+            --include 'app/***' --include 'outputs/***' --include '.streamlit/***' \
+            --include 'deploy/***' --include 'requirements-app.txt' --exclude '*' \
+            ./ flood@${{ secrets.DEPLOY_HOST }}:/opt/flood-app/
+
+      - name: Install and restart
+        run: ssh flood@${{ secrets.DEPLOY_HOST }} 'bash /opt/flood-app/deploy/remote_deploy.sh'

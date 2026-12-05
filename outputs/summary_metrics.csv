@@ -1,0 +1,10 @@
+metric,value,unit,notes
+likely_newly_flooded_area,11049.9,ha,S1A pre 2020-04-23 vs post 2020-05-05 (breach 2020-05-01); >= 3/5 methods agree; permanent water excluded; high-recall 'possible' extent = 15224.3 ha
+potentially_exposed_cropland,5944.5,ha,Likely flood ∩ ESA WorldCover 2020 class 40 (event-year layer); possible-extent value 8588.0 ha
+potentially_exposed_drivable_roads,39.45,km,"osm_roads is_drivable==True, clipped length; INDICATIVE: current OSM geometry postdates May 2020"
+potentially_exposed_all_roads,91.03,km,"All highway classes, clipped length; INDICATIVE: current OSM geometry postdates May 2020"
+diag_correctly_detected_flooding,10.0,count,Reference=flooded / Map=flooded
+diag_false_positives,0.0,count,Reference=non_flooded / Map=flooded
+diag_missed_flooding,4.0,count,Reference=flooded / Map=non_flooded
+diag_correctly_non_flooded,14.0,count,Reference=non_flooded / Map=non_flooded
+diag_uncertain_cases,8.0,count,Reference label = uncertain
