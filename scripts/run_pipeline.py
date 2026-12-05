@@ -52,7 +52,7 @@ def main():
     print(counts.to_string())
 
     print("[5/5] Priority locations ...")
-    prio = build_priority(flood, exp_crop, exp_roads, profile)
+    prio = build_priority(flood, exp_crop, exp_roads, profile, d_vv=sar["d_vv"])
     prio.to_csv(C.OUTPUTS / "priority_locations.csv", index=False)
     print(f"      {len(prio)} locations")
 
