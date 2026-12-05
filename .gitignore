@@ -1,5 +1,5 @@
 # Data pack — never commit (download instructions in README.md)
-data/
+/data/
 *.zip
 
 # Organizer reference documents (kept locally only)
