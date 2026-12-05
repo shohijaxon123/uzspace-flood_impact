@@ -1,0 +1,291 @@
+[
+ {
+  "id": "road-jizzax-toshkent",
+  "type": "road",
+  "title": "Toshkent\u2013Jizzax road (trunk)",
+  "segments": [
+   {
+    "location_id": "FL-001",
+    "rank": 1,
+    "lat": 40.50858,
+    "lon": 68.55415,
+    "confidence": "high",
+    "chip": "chips/FL-001.png",
+    "km": 1.02
+   },
+   {
+    "location_id": "FL-003",
+    "rank": 3,
+    "lat": 40.50612,
+    "lon": 68.51249,
+    "confidence": "high",
+    "chip": "chips/FL-003.png",
+    "km": 0.63
+   },
+   {
+    "location_id": "FL-004",
+    "rank": 4,
+    "lat": 40.50946,
+    "lon": 68.50151,
+    "confidence": "high",
+    "chip": "chips/FL-004.png",
+    "km": 0.62
+   },
+   {
+    "location_id": "FL-005",
+    "rank": 5,
+    "lat": 40.51243,
+    "lon": 68.55981,
+    "confidence": "high",
+    "chip": "chips/FL-005.png",
+    "km": 0.35
+   },
+   {
+    "location_id": "FL-006",
+    "rank": 6,
+    "lat": 40.50442,
+    "lon": 68.54808,
+    "confidence": "medium",
+    "chip": "chips/FL-006.png",
+    "km": 0.35
+   }
+  ],
+  "rank": 1,
+  "lat": 40.50858,
+  "lon": 68.55415,
+  "confidence": "high",
+  "value": 2.97,
+  "unit": "km",
+  "subtitle": "5 segments \u00b7 2.97 km in flood"
+ },
+ {
+  "id": "road-secondary",
+  "type": "road",
+  "title": "Secondary road",
+  "segments": [
+   {
+    "location_id": "FL-002",
+    "rank": 2,
+    "lat": 40.48895,
+    "lon": 68.50081,
+    "confidence": "high",
+    "chip": "chips/FL-002.png",
+    "km": 0.69
+   }
+  ],
+  "rank": 2,
+  "lat": 40.48895,
+  "lon": 68.50081,
+  "confidence": "high",
+  "value": 0.69,
+  "unit": "km",
+  "subtitle": "0.69 km in flood"
+ },
+ {
+  "id": "FL-007",
+  "type": "settlement_edge",
+  "title": "Settlement at the flood edge",
+  "segments": [
+   {
+    "location_id": "FL-007",
+    "rank": 7,
+    "lat": 40.5081,
+    "lon": 68.50488,
+    "confidence": "uncertain",
+    "chip": "chips/FL-007.png",
+    "ha": 38.4
+   }
+  ],
+  "rank": 7,
+  "lat": 40.5081,
+  "lon": 68.50488,
+  "confidence": "uncertain",
+  "value": 38.4,
+  "unit": "ha",
+  "subtitle": "38.4 ha built-up within 100 m of the flood"
+ },
+ {
+  "id": "FL-008",
+  "type": "settlement_edge",
+  "title": "Settlement at the flood edge",
+  "segments": [
+   {
+    "location_id": "FL-008",
+    "rank": 8,
+    "lat": 40.50436,
+    "lon": 68.5412,
+    "confidence": "uncertain",
+    "chip": "chips/FL-008.png",
+    "ha": 22.6
+   }
+  ],
+  "rank": 8,
+  "lat": 40.50436,
+  "lon": 68.5412,
+  "confidence": "uncertain",
+  "value": 22.6,
+  "unit": "ha",
+  "subtitle": "22.6 ha built-up within 100 m of the flood"
+ },
+ {
+  "id": "FL-009",
+  "type": "settlement_edge",
+  "title": "Settlement at the flood edge",
+  "segments": [
+   {
+    "location_id": "FL-009",
+    "rank": 9,
+    "lat": 40.60371,
+    "lon": 68.5543,
+    "confidence": "uncertain",
+    "chip": "chips/FL-009.png",
+    "ha": 14.6
+   }
+  ],
+  "rank": 9,
+  "lat": 40.60371,
+  "lon": 68.5543,
+  "confidence": "uncertain",
+  "value": 14.6,
+  "unit": "ha",
+  "subtitle": "14.6 ha built-up within 100 m of the flood"
+ },
+ {
+  "id": "FL-010",
+  "type": "settlement_edge",
+  "title": "Settlement at the flood edge",
+  "segments": [
+   {
+    "location_id": "FL-010",
+    "rank": 10,
+    "lat": 40.60057,
+    "lon": 68.51798,
+    "confidence": "uncertain",
+    "chip": "chips/FL-010.png",
+    "ha": 13.5
+   }
+  ],
+  "rank": 10,
+  "lat": 40.60057,
+  "lon": 68.51798,
+  "confidence": "uncertain",
+  "value": 13.5,
+  "unit": "ha",
+  "subtitle": "13.5 ha built-up within 100 m of the flood"
+ },
+ {
+  "id": "FL-011",
+  "type": "cropland",
+  "title": "Flooded field block",
+  "segments": [
+   {
+    "location_id": "FL-011",
+    "rank": 11,
+    "lat": 40.61313,
+    "lon": 68.47991,
+    "confidence": "high",
+    "chip": "chips/FL-011.png",
+    "ha": 353.0
+   }
+  ],
+  "rank": 11,
+  "lat": 40.61313,
+  "lon": 68.47991,
+  "confidence": "high",
+  "value": 353.0,
+  "unit": "ha",
+  "subtitle": "353 ha of contiguous flooded cropland"
+ },
+ {
+  "id": "FL-012",
+  "type": "cropland",
+  "title": "Flooded field block",
+  "segments": [
+   {
+    "location_id": "FL-012",
+    "rank": 12,
+    "lat": 40.61368,
+    "lon": 68.51767,
+    "confidence": "high",
+    "chip": "chips/FL-012.png",
+    "ha": 328.0
+   }
+  ],
+  "rank": 12,
+  "lat": 40.61368,
+  "lon": 68.51767,
+  "confidence": "high",
+  "value": 328.0,
+  "unit": "ha",
+  "subtitle": "328 ha of contiguous flooded cropland"
+ },
+ {
+  "id": "FL-013",
+  "type": "cropland",
+  "title": "Flooded field block",
+  "segments": [
+   {
+    "location_id": "FL-013",
+    "rank": 13,
+    "lat": 40.59344,
+    "lon": 68.47629,
+    "confidence": "high",
+    "chip": "chips/FL-013.png",
+    "ha": 299.0
+   }
+  ],
+  "rank": 13,
+  "lat": 40.59344,
+  "lon": 68.47629,
+  "confidence": "high",
+  "value": 299.0,
+  "unit": "ha",
+  "subtitle": "299 ha of contiguous flooded cropland"
+ },
+ {
+  "id": "FL-014",
+  "type": "cropland",
+  "title": "Flooded field block",
+  "segments": [
+   {
+    "location_id": "FL-014",
+    "rank": 14,
+    "lat": 40.6054,
+    "lon": 68.53431,
+    "confidence": "medium",
+    "chip": "chips/FL-014.png",
+    "ha": 242.0
+   }
+  ],
+  "rank": 14,
+  "lat": 40.6054,
+  "lon": 68.53431,
+  "confidence": "medium",
+  "value": 242.0,
+  "unit": "ha",
+  "subtitle": "242 ha of contiguous flooded cropland"
+ },
+ {
+  "id": "road-unclassified",
+  "type": "road",
+  "title": "Unclassified road",
+  "segments": [
+   {
+    "location_id": "FL-015",
+    "rank": 15,
+    "lat": 40.55862,
+    "lon": 68.53534,
+    "confidence": "high",
+    "chip": "chips/FL-015.png",
+    "km": 3.75
+   }
+  ],
+  "rank": 15,
+  "lat": 40.55862,
+  "lon": 68.53534,
+  "confidence": "high",
+  "value": 3.75,
+  "unit": "km",
+  "subtitle": "3.75 km in flood"
+ }
+]

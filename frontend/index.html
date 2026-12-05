@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sardoba Dam breach: flood extent and exposed assets</title>
+  <meta name="description" content="Sentinel-1 radar flood map of the 1 May 2020 Sardoba Dam breach, with potentially exposed cropland and roads.">
+  <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-cyrillic-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="top" id="top">
+  <div class="brand">
+    <h1>Sardoba Dam breach</h1>
+    <p class="sub" id="sub">1 May 2020 · Sentinel-1A, 10 m · images 23 Apr &amp; 5 May</p>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#map" data-view="map" class="tab">Map</a>
+    <a href="#method" data-view="method" class="tab">Method</a>
+    <a href="#sample" data-view="sample" class="tab">Sample check</a>
+    <a href="#downloads" data-view="downloads" class="tab">Downloads</a>
+  </nav>
+  <div class="top-actions">
+    <button type="button" class="btn btn-outline only-tablet" id="inspect-open" aria-controls="inspect" aria-expanded="false">Inspect first</button>
+    <button type="button" class="btn btn-dark" id="copy-link">Copy link to this view</button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============================== MAP VIEW ============================== -->
+  <section class="view view-map" id="view-map" aria-label="Map">
+    <aside class="left-panel" id="left-panel" aria-label="Map controls">
+      <div class="sheet-head only-mobile">
+        <h2>Layers</h2>
+        <button type="button" class="icon-btn" id="layers-close" aria-label="Close layers"><svg><use href="#i-close"/></svg></button>
+      </div>
+
+      <section class="sec desk-only-sec">
+        <h2 class="sec-label">Confidence threshold</h2>
+        <p class="sec-text">How many of the 5 methods must agree</p>
+        <div class="threshold" role="radiogroup" aria-label="Methods that must agree" data-threshold></div>
+        <div class="thr-ends"><span>Possible</span><span>All agree</span></div>
+      </section>
+
+      <section class="kpi desk-only-sec" aria-live="polite" data-kpi></section>
+
+      <section class="sec">
+        <h2 class="sec-label">Image</h2>
+        <div class="segment" role="radiogroup" aria-label="Radar image" id="segment">
+          <button type="button" role="radio" data-img="before">Before</button>
+          <button type="button" role="radio" data-img="swipe" class="no-mobile">Swipe</button>
+          <button type="button" role="radio" data-img="after">After</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2 class="sec-label">Layers</h2>
+        <div class="layers">
+          <label class="layer"><input type="checkbox" data-layer="flood"><span class="sw sw-flood"></span>Flood extent</label>
+          <label class="layer layer-sub" id="opacity-row">Opacity
+            <input type="range" min="20" max="100" step="5" id="opacity" aria-label="Flood layer opacity"></label>
+          <label class="layer"><input type="checkbox" data-layer="perm"><span class="sw sw-perm"></span>Permanent water (excluded)</label>
+          <label class="layer"><input type="checkbox" data-layer="roads"><span class="sw sw-road"></span>Exposed roads</label>
+          <label class="layer"><input type="checkbox" data-layer="prio"><span class="sw sw-prio"></span>Priority locations</label>
+          <label class="layer"><input type="checkbox" data-layer="val"><span class="sw sw-val"></span>Validation points</label>
+        </div>
+        <fieldset class="radar">
+          <legend class="sec-text">Radar background</legend>
+          <label class="layer"><input type="radio" name="radar" value="images">Before / after images</label>
+          <label class="layer"><input type="radio" name="radar" value="change">Change, after minus before</label>
+          <label class="layer"><input type="radio" name="radar" value="off">Radar off</label>
+        </fieldset>
+      </section>
+
+      <nav class="mobile-nav only-mobile" aria-label="More">
+        <a href="#method" data-view="method">Method</a>
+        <a href="#sample" data-view="sample">Sample check</a>
+        <a href="#downloads" data-view="downloads">Downloads</a>
+      </nav>
+
+      <p class="disclaimer">Shows <em>potentially</em> exposed areas; does not confirm damage, road closures or
+        people affected. *OSM roads are current, not May 2020. Image is 4 days after the breach and may not show the peak.</p>
+    </aside>
+
+    <div class="map-wrap" id="map-wrap">
+      <div id="map" aria-label="Flood map"></div>
+
+      <div class="img-tag tag-before" id="tag-before">Before · 23 Apr</div>
+      <div class="img-tag tag-after" id="tag-after">After · 5 May</div>
+
+      <div class="swipe-line" id="swipe-line" aria-hidden="true">
+        <button type="button" class="swipe-handle" id="swipe-handle" tabindex="-1" aria-hidden="true"><svg><use href="#i-swap"/></svg></button>
+      </div>
+
+      <div class="pix-tip" id="pix-tip" role="tooltip" hidden></div>
+
+      <div class="map-bottom">
+        <div class="legend" aria-label="Legend">
+          <div class="legend-title">Methods agreeing</div>
+          <div class="legend-bars"><i style="background:var(--agree-1)"></i><i style="background:var(--agree-2)"></i><i style="background:var(--agree-3)"></i><i style="background:var(--agree-4)"></i><i style="background:var(--agree-5)"></i></div>
+          <div class="legend-ends"><span>1</span><span>5</span></div>
+        </div>
+        <label class="swipe-range" id="swipe-range-wrap">Before
+          <input type="range" min="0" max="100" id="swipe-range" aria-label="Before/after split position">After</label>
+      </div>
+
+      <!-- mobile (variant C) overlays -->
+      <div class="m-title only-mobile">
+        <strong>Sardoba Dam breach</strong>
+        <span>1 May 2020 · radar 23 Apr &amp; 5 May</span>
+      </div>
+      <button type="button" class="m-layers only-mobile" id="layers-open" aria-label="Layers and settings"><svg><use href="#i-layers"/></svg></button>
+    </div>
+
+    <aside class="right-panel" id="inspect" aria-label="Inspect first">
+      <div class="rp-head">
+        <h2>Inspect first</h2>
+        <span class="mono muted" id="checked-count"></span>
+        <button type="button" class="icon-btn only-tablet" id="inspect-close" aria-label="Close list"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="chips" role="group" aria-label="Filter by type" id="chips"></div>
+      <ol class="cards" id="cards"></ol>
+      <div class="rp-actions">
+        <button type="button" class="btn btn-outline" id="export-geojson">Export GeoJSON</button>
+        <!-- TODO(png): "PNG of this view" needs leaflet-image/html-to-image vendored locally and CORS-enabled
+             basemap tiles (OSM tiles taint the canvas). Left out for now; GeoJSON export covers the data. -->
+      </div>
+    </aside>
+
+    <!-- mobile bottom sheet -->
+    <section class="sheet only-mobile" id="sheet" aria-label="Summary and inspect list">
+      <button type="button" class="sheet-grip" id="sheet-grip" aria-label="Expand or collapse panel" aria-expanded="false"><span></span></button>
+      <div class="sheet-body" id="sheet-body">
+        <div class="m-kpi" data-kpi-mobile></div>
+        <div class="threshold" role="radiogroup" aria-label="Methods that must agree" data-threshold></div>
+        <p class="m-pixel muted" id="m-pixel" hidden></p>
+        <div id="sheet-list"></div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================== METHOD ============================== -->
+  <section class="view view-page" id="view-method" aria-label="Method" hidden>
+    <article class="page" id="method-body"></article>
+  </section>
+
+  <!-- ============================== SAMPLE CHECK ============================== -->
+  <section class="view view-page" id="view-sample" aria-label="Sample check" hidden>
+    <article class="page page-wide" id="sample-body"></article>
+  </section>
+
+  <!-- ============================== DOWNLOADS ============================== -->
+  <section class="view view-page" id="view-downloads" aria-label="Downloads" hidden>
+    <article class="page" id="downloads-body"></article>
+  </section>
+</main>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

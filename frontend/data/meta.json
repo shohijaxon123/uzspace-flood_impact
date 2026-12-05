@@ -1,0 +1,286 @@
+{
+ "bounds": [
+  [
+   40.34813016161063,
+   68.21686474148389
+  ],
+  [
+   40.62182104510243,
+   68.56169851517998
+  ]
+ ],
+ "pixel_grid": [
+  1308,
+  1648
+ ],
+ "breach_date": "2020-05-01",
+ "pre_date": "2020-04-23",
+ "post_date": "2020-05-05",
+ "thresholds": {
+  "otsu_post_vv": -12.334413528442383,
+  "otsu_d_vv": -1.599766731262207,
+  "otsu_post_vh": -18.80933380126953
+ },
+ "fixed": {
+  "diff_vv": -3.0,
+  "post_vv": -15.0,
+  "diff_vh": -3.0,
+  "min_patch_ha": 0.5,
+  "speckle": 5
+ },
+ "likely_min_votes": 3,
+ "n_methods": 5,
+ "levels": {
+  "1": {
+   "flood_ha": 15224.3,
+   "cropland_ha": 8588.0,
+   "drivable_km": 56.8,
+   "all_km": 124.44
+  },
+  "2": {
+   "flood_ha": 13843.8,
+   "cropland_ha": 7673.7,
+   "drivable_km": 51.67,
+   "all_km": 115.35
+  },
+  "3": {
+   "flood_ha": 11049.9,
+   "cropland_ha": 5944.5,
+   "drivable_km": 39.45,
+   "all_km": 91.03
+  },
+  "4": {
+   "flood_ha": 8659.1,
+   "cropland_ha": 4348.2,
+   "drivable_km": 31.07,
+   "all_km": 72.03
+  },
+  "5": {
+   "flood_ha": 6664.6,
+   "cropland_ha": 3657.9,
+   "drivable_km": 26.68,
+   "all_km": 59.75
+  }
+ },
+ "comparison": [
+  {
+   "method": "M1_rule_vv_vh",
+   "flood_ha": 8597.4,
+   "cropland_ha": 4305.0,
+   "drivable_roads_km": 31.0,
+   "all_roads_km": 71.82,
+   "tp": 9,
+   "fp": 0,
+   "fn": 5,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.64,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "M2_rule_vv",
+   "flood_ha": 10733.6,
+   "cropland_ha": 5625.4,
+   "drivable_roads_km": 34.18,
+   "all_roads_km": 80.82,
+   "tp": 10,
+   "fp": 0,
+   "fn": 4,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.71,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "M3_otsu_change",
+   "flood_ha": 14126.9,
+   "cropland_ha": 7795.8,
+   "drivable_roads_km": 52.24,
+   "all_roads_km": 116.43,
+   "tp": 11,
+   "fp": 0,
+   "fn": 3,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.79,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "M4_new_dark_water",
+   "flood_ha": 11495.6,
+   "cropland_ha": 7048.0,
+   "drivable_roads_km": 47.52,
+   "all_roads_km": 102.3,
+   "tp": 10,
+   "fp": 0,
+   "fn": 4,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.71,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "M5_vh_change",
+   "flood_ha": 10488.2,
+   "cropland_ha": 5438.2,
+   "drivable_roads_km": 40.73,
+   "all_roads_km": 91.22,
+   "tp": 10,
+   "fp": 0,
+   "fn": 4,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.71,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "ensemble_votes>=1",
+   "flood_ha": 15224.3,
+   "cropland_ha": 8588.0,
+   "drivable_roads_km": 56.8,
+   "all_roads_km": 124.44,
+   "tp": 12,
+   "fp": 0,
+   "fn": 2,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.86,
+   "sample_precision": 1.0,
+   "headline": "possible"
+  },
+  {
+   "method": "ensemble_votes>=2",
+   "flood_ha": 13843.8,
+   "cropland_ha": 7673.7,
+   "drivable_roads_km": 51.67,
+   "all_roads_km": 115.35,
+   "tp": 12,
+   "fp": 0,
+   "fn": 2,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.86,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "ensemble_votes>=3",
+   "flood_ha": 11049.9,
+   "cropland_ha": 5944.5,
+   "drivable_roads_km": 39.45,
+   "all_roads_km": 91.03,
+   "tp": 10,
+   "fp": 0,
+   "fn": 4,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.71,
+   "sample_precision": 1.0,
+   "headline": "likely"
+  },
+  {
+   "method": "ensemble_votes>=4",
+   "flood_ha": 8659.1,
+   "cropland_ha": 4348.2,
+   "drivable_roads_km": 31.07,
+   "all_roads_km": 72.03,
+   "tp": 9,
+   "fp": 0,
+   "fn": 5,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.64,
+   "sample_precision": 1.0,
+   "headline": null
+  },
+  {
+   "method": "ensemble_votes>=5",
+   "flood_ha": 6664.6,
+   "cropland_ha": 3657.9,
+   "drivable_roads_km": 26.68,
+   "all_roads_km": 59.75,
+   "tp": 7,
+   "fp": 0,
+   "fn": 7,
+   "tn": 14,
+   "uncertain": 8,
+   "sample_recall": 0.5,
+   "sample_precision": 1.0,
+   "headline": null
+  }
+ ],
+ "roads_by_class": [
+  {
+   "highway": "track",
+   "is_drivable": false,
+   "exposed_km": 46.02
+  },
+  {
+   "highway": "unclassified",
+   "is_drivable": true,
+   "exposed_km": 26.526
+  },
+  {
+   "highway": "residential",
+   "is_drivable": true,
+   "exposed_km": 5.752
+  },
+  {
+   "highway": "service",
+   "is_drivable": false,
+   "exposed_km": 5.352
+  },
+  {
+   "highway": "trunk",
+   "is_drivable": true,
+   "exposed_km": 4.605
+  },
+  {
+   "highway": "secondary",
+   "is_drivable": true,
+   "exposed_km": 1.624
+  },
+  {
+   "highway": "living_street",
+   "is_drivable": true,
+   "exposed_km": 0.582
+  },
+  {
+   "highway": "tertiary",
+   "is_drivable": true,
+   "exposed_km": 0.334
+  },
+  {
+   "highway": "path",
+   "is_drivable": false,
+   "exposed_km": 0.191
+  },
+  {
+   "highway": "trunk_link",
+   "is_drivable": true,
+   "exposed_km": 0.025
+  },
+  {
+   "highway": "footway",
+   "is_drivable": false,
+   "exposed_km": 0.02
+  }
+ ],
+ "downloads": [
+  "summary_metrics.csv",
+  "priority_locations.csv",
+  "validation_results.csv",
+  "exposed_roads_by_class.csv",
+  "method_comparison.csv",
+  "new_flood_extent.gpkg",
+  "possible_flood_extent.gpkg",
+  "exposed_roads.gpkg",
+  "exposed_cropland.tif",
+  "flood_votes.tif"
+ ]
+}
