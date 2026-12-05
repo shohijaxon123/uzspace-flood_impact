@@ -1,9 +1,16 @@
-"""Ranked list of locations to inspect first (initial heuristic, v0).
+"""Ranked list of locations to inspect first.
 
-Candidate types:
-  road            — exposed drivable road pieces, weighted by OSM class importance
-  cropland        — largest contiguous flooded cropland blocks
-  settlement_edge — built-up (WorldCover 50) clusters touching / near the flood margin
+Explainable tier rule (lower tier = inspect first), then size within a tier,
+capped per tier (TIER_CAP) so the list mixes asset types:
+  Tier 1  road            — main roads (motorway/trunk/primary/secondary) inside flood
+  Tier 2  settlement_edge — built-up (WorldCover 50) clusters within 100 m of flood
+  Tier 3  cropland        — largest contiguous flooded cropland blocks (>= 5 ha)
+  Tier 4  road            — minor drivable roads (tertiary/unclassified/residential/...)
+
+Confidence from SAR signal strength at the location:
+  high      d_vv <= -6 dB (strong, unambiguous darkening)
+  medium    otherwise
+  uncertain settlement edges (radar double-bounce near buildings hides water)
 """
 from __future__ import annotations
 
@@ -15,74 +22,103 @@ from scipy import ndimage
 
 from . import config as C
 
-ROAD_WEIGHT = {
-    "motorway": 10, "trunk": 9, "primary": 8, "secondary": 6, "tertiary": 4,
-    "unclassified": 2, "residential": 2, "living_street": 1,
-}
-SETTLEMENT_BUFFER_PX = 10     # 100 m around flood
-
-
-def _road_weight(h: str) -> float:
-    return ROAD_WEIGHT.get(str(h).replace("_link", ""), 0)
+MAIN_ROADS = {"motorway", "trunk", "primary", "secondary"}
+SETTLEMENT_BUFFER_PX = 10        # 100 m around flood
+DEDUP_DISTANCE_M = 500           # merge road pieces of same class closer than this
+HIGH_CONF_DVV = -6.0
+MIN_ROAD_KM = 0.05              # ignore tiny clipped slivers (<50 m)
+TIER_CAP = {1: 6, 2: 4, 3: 4, 4: 2}  # max candidates per tier -> diverse list
 
 
 def _component_centroids(mask: np.ndarray, profile, min_px: int):
-    lab, n = ndimage.label(mask)
+    lab, n = ndimage.label(mask, structure=np.ones((3, 3)))
     if n == 0:
         return []
-    sizes = ndimage.sum(mask, lab, index=range(1, n + 1))
-    cents = ndimage.center_of_mass(mask, lab, index=range(1, n + 1))
+    idx = range(1, n + 1)
+    sizes = ndimage.sum(mask, lab, index=idx)
+    cents = ndimage.center_of_mass(mask, lab, index=idx)
     t = profile["transform"]
+    return [(*(t * (c + 0.5, r + 0.5)), s * C.PIXEL_AREA_M2 / 10_000)
+            for s, (r, c) in zip(sizes, cents) if s >= min_px]
+
+
+def _road_candidates(exposed_roads: gpd.GeoDataFrame):
+    r = exposed_roads[exposed_roads["is_drivable"].astype(bool)].copy()
+    if r.empty:
+        return []
+    r["base"] = r["highway"].str.replace("_link", "", regex=False)
+    r["name"] = r.get("name", pd.Series(index=r.index, dtype=object)).fillna("")
+    # explode multi-part clips, then merge nearby pieces of the same class+name
+    r = r.explode(index_parts=False)
+    r["exposed_km"] = r.geometry.length / 1000
+    r["mid"] = r.geometry.interpolate(0.5, normalized=True)
     out = []
-    for size, (r, c) in zip(sizes, cents):
-        if size >= min_px:
-            x, y = t * (c + 0.5, r + 0.5)
-            out.append((x, y, size * C.PIXEL_AREA_M2 / 10_000))
+    for (base, name), g in r.groupby(["base", "name"]):
+        g = g.sort_values("exposed_km", ascending=False)
+        taken = []
+        for _, row in g.iterrows():
+            if any(row["mid"].distance(t["mid"]) < DEDUP_DISTANCE_M for t in taken):
+                # attribute length to the nearest kept representative
+                nearest = min(taken, key=lambda t: row["mid"].distance(t["mid"]))
+                nearest["km"] += row["exposed_km"]
+                continue
+            taken.append({"mid": row["mid"], "km": row["exposed_km"]})
+        for t in taken:
+            if t["km"] < MIN_ROAD_KM:
+                continue
+            label = f"{base} road" + (f" ({name})" if name else "")
+            out.append(dict(
+                x=t["mid"].x, y=t["mid"].y, asset_type="road",
+                tier=1 if base in MAIN_ROADS else 4, size=t["km"],
+                priority_reason=f"{label}: {t['km']:.2f} km inside flood footprint",
+            ))
     return out
 
 
-def build_priority(flood, exposed_crop, exposed_roads, profile, top_n: int = 15):
-    rows = []
+def build_priority(flood, exposed_crop, exposed_roads, profile, d_vv=None, top_n: int = 15):
+    rows = _road_candidates(exposed_roads)
 
-    # 1. Roads — one candidate per exposed drivable piece
-    r = exposed_roads[exposed_roads["is_drivable"].astype(bool)].copy()
-    if not r.empty:
-        r["w"] = r["highway"].map(_road_weight)
-        r["score"] = r["w"] * (1 + r["exposed_km"])
-        for _, row in r.sort_values("score", ascending=False).head(top_n).iterrows():
-            p = row.geometry.interpolate(0.5, normalized=True)
-            name = row.get("name") if "name" in r.columns else None
-            rows.append(dict(
-                x=p.x, y=p.y, asset_type="road", score=row["score"],
-                priority_reason=(f"{row['highway']} road{f' ({name})' if isinstance(name, str) and name else ''}"
-                                 f": {row['exposed_km']:.2f} km inside flood footprint"),
-            ))
-
-    # 2. Largest flooded cropland blocks (>= 5 ha)
     for x, y, ha in _component_centroids(exposed_crop, profile, min_px=500):
-        rows.append(dict(x=x, y=y, asset_type="cropland", score=ha / 10,
+        rows.append(dict(x=x, y=y, asset_type="cropland", tier=3, size=ha,
                          priority_reason=f"contiguous flooded cropland block {ha:.0f} ha"))
 
-    # 3. Settlement edges: built-up within 100 m of flood
     with rasterio.open(C.WORLDCOVER) as src:
         built = src.read(1) == C.WC_BUILTUP
     near = ndimage.binary_dilation(flood, iterations=SETTLEMENT_BUFFER_PX)
     for x, y, ha in _component_centroids(built & near, profile, min_px=20):
-        rows.append(dict(x=x, y=y, asset_type="settlement_edge", score=5 + ha * 2,
+        rows.append(dict(x=x, y=y, asset_type="settlement_edge", tier=2, size=ha,
                          priority_reason=f"built-up area ({ha:.1f} ha) within 100 m of flood margin"))
 
     if not rows:
         return pd.DataFrame()
-    df = pd.DataFrame(rows).sort_values("score", ascending=False).head(top_n)
+    df = pd.DataFrame(rows).sort_values(["tier", "size"], ascending=[True, False])
+    df = df[df.groupby("tier").cumcount() < df["tier"].map(TIER_CAP)]
+    df = df.head(top_n).reset_index(drop=True)
+
+    # Confidence from SAR change at the location
+    conf = []
+    inv = ~profile["transform"]
+    for _, row in df.iterrows():
+        if row["asset_type"] == "settlement_edge" or d_vv is None:
+            conf.append("uncertain" if row["asset_type"] == "settlement_edge" else "medium")
+            continue
+        c, r = inv * (row["x"], row["y"])
+        v = d_vv[int(r), int(c)]
+        conf.append("high" if np.isfinite(v) and v <= HIGH_CONF_DVV else "medium")
+    df["confidence"] = conf
+
     gdf = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df.x, df.y), crs=C.CRS).to_crs("EPSG:4326")
-    out = pd.DataFrame({
+    return pd.DataFrame({
         "location_id": [f"FL-{i:03d}" for i in range(1, len(gdf) + 1)],
         "lat": gdf.geometry.y.round(5).values,
         "lon": gdf.geometry.x.round(5).values,
         "asset_type": gdf["asset_type"].values,
         "priority_rank": range(1, len(gdf) + 1),
         "priority_reason": gdf["priority_reason"].values,
-        "confidence": "medium",   # TODO: derive from SAR margin to thresholds
-        "notes": f"S1A post {C.POST_DATE}; potentially exposed only",
+        "confidence": gdf["confidence"].values,
+        "notes": [
+            f"S1A post {C.POST_DATE}; potentially exposed only"
+            + ("; built-up double-bounce may hide water" if a == "settlement_edge" else "")
+            for a in gdf["asset_type"]
+        ],
     })
-    return out

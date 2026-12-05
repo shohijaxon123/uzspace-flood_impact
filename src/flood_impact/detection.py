@@ -89,8 +89,16 @@ def detect_flood(sar, perm, aoi, params=None) -> np.ndarray:
     flood &= valid & aoi & ~perm
 
     if p["min_patch"] > 1:
-        flood = morphology.remove_small_objects(flood, min_size=p["min_patch"])
+        flood = remove_small_patches(flood, p["min_patch"])
     return flood
+
+
+def remove_small_patches(mask: np.ndarray, min_pixels: int) -> np.ndarray:
+    """Keep connected patches with >= min_pixels (8-connectivity)."""
+    try:  # scikit-image >= 0.26: max_size removes objects <= value
+        return morphology.remove_small_objects(mask, max_size=min_pixels - 1, connectivity=2)
+    except TypeError:  # older scikit-image
+        return morphology.remove_small_objects(mask, min_size=min_pixels, connectivity=2)
 
 
 def write_mask(mask: np.ndarray, profile, path) -> None:
