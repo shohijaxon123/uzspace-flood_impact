@@ -299,25 +299,21 @@
 
   function renderKpi() {
     const L_ = meta.levels[state.t];
-    const note = state.t === meta.likely_min_votes
-      ? `Headline estimate: ${meta.likely_min_votes} of 5.`
-      : `Headline estimate uses ${meta.likely_min_votes} of 5; this view shows ${state.t} of 5.`;
     $$("[data-kpi]").forEach((el) => {
       el.innerHTML = `
         <div class="kpi-label">New water, ${state.t} of 5 or more</div>
         <div class="kpi-big">${fmt(L_.flood_ha)}<small>ha</small></div>
         <dl class="kpi-grid">
           <dt>Cropland at risk</dt><dd>${fmt(L_.cropland_ha)} ha</dd>
-          <dt>Drivable roads*</dt><dd>${fmt(L_.drivable_km, 1)} km</dd>
-          <dt>All roads*</dt><dd>${fmt(L_.all_km, 1)} km</dd>
-        </dl>
-        <p class="kpi-note">${note} *Indicative.</p>`;
+          <dt>Drivable roads</dt><dd>${fmt(L_.drivable_km, 1)} km</dd>
+          <dt>All roads</dt><dd>${fmt(L_.all_km, 1)} km</dd>
+        </dl>`;
     });
     $$("[data-kpi-mobile]").forEach((el) => {
       el.innerHTML = `
         <div><div class="kpi-label">New water, ${state.t} of 5+</div>
           <div class="kpi-big">${fmt(L_.flood_ha)}<small>ha</small></div></div>
-        <dl><dt>Cropland</dt><dd>${fmt(L_.cropland_ha)} ha</dd><dt>Drivable roads*</dt><dd>${fmt(L_.drivable_km, 1)} km</dd></dl>`;
+        <dl><dt>Cropland</dt><dd>${fmt(L_.cropland_ha)} ha</dd><dt>Drivable roads</dt><dd>${fmt(L_.drivable_km, 1)} km</dd></dl>`;
     });
   }
 
