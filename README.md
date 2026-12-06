@@ -12,6 +12,12 @@ from `main` by GitHub Actions; see [Deployment](#10-deployment).
 
 **Selected challenge:** Challenge 1, Flood Impact Analysis (Flood Extent and Exposed Assets)
 
+| Member | Role |
+|---|---|
+| Daniil Pulatov | Team captain; demo video |
+| Shoxijaxon Raxmatov | Flood detection pipeline, validation, ML experiment, web map, deployment |
+| Shoxrux Maxkamov | Presentation (slides) and pitch |
+
 ## 2. Problem & proposed solution
 
 After the Sardoba Dam breach, responders needed to know where water spread and which
