@@ -54,7 +54,8 @@ def _rgb(h):
 DOWNLOADS = ["example_points.csv", "summary_metrics.csv", "priority_locations.csv", "validation_results.csv",
              "exposed_roads_by_class.csv", "method_comparison.csv", "validation_metrics.csv", "new_flood_extent.gpkg",
              "possible_flood_extent.gpkg", "exposed_roads.gpkg", "exposed_cropland.tif",
-             "flood_votes.tif"]
+             "flood_votes.tif", "sensitivity_analysis.csv", "flood_landcover.csv", "error_analysis.csv",
+             "run_provenance.json", "field_verification_pack.geojson"]
 
 
 def road_key(label: str) -> tuple[str, str]:
@@ -253,6 +254,10 @@ def main():
         roads_by_class=json.loads(roads_cls.round(3).to_json(orient="records")),
         build=time.strftime("%Y%m%d%H%M%S"),
         ml=ml_meta, point_grid=point_grid,
+        sensitivity=(json.loads(pd.read_csv(C.OUTPUTS / "sensitivity_analysis.csv").astype(object).fillna("").to_json(orient="records"))
+                     if (C.OUTPUTS / "sensitivity_analysis.csv").exists() else []),
+        landcover=(json.loads(pd.read_csv(C.OUTPUTS / "flood_landcover.csv").to_json(orient="records"))
+                   if (C.OUTPUTS / "flood_landcover.csv").exists() else []),
         downloads=[f for f in DOWNLOADS if (DST / "downloads" / f).exists()],
     )
     (DST / "meta.json").write_text(json.dumps(meta, indent=1))

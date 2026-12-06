@@ -536,6 +536,7 @@
         <tr><th>Method</th><th class="n">Flood, ha</th><th class="n">Cropland, ha</th><th class="n">Drivable roads, km</th>
           <th class="n">Found</th><th class="n">False alarms</th><th class="n">Missed</th></tr>${rows}</table></div>
       <p class="muted">Found / false alarms / missed use the 36-point sample only. Shown for transparency; not used to pick the method.</p>
+      ${sensitivityBlock()}
       <h3>Known limitations</h3>
       <ul>
         <li><strong>Timing.</strong> The image is 4 days after the breach and may miss water that had already drained.</li>
@@ -545,6 +546,30 @@
         <li><strong>Smooth surfaces</strong> such as asphalt can look like water.</li>
         <li><strong>Roads</strong> are current OpenStreetMap data, so road totals are indicative.</li>
       </ul>`;
+  }
+
+  function sensitivityBlock() {
+    const s = meta.sensitivity || [], lc = meta.landcover || [];
+    let html = "";
+    if (s.length) {
+      const label = { baseline: "Baseline", drop_db: "Change threshold VV/VH, dB", post_vv_db: "Open-water limit VV after, dB",
+        speckle_px: "Speckle filter window, px", min_patch_px: "Minimum patch, px" };
+      const rows = s.map((r) => `<tr${r.parameter === "baseline" ? ' class="hl"' : ""}><td>${esc(label[r.parameter] || r.parameter)}</td>
+        <td class="n">${r.value === "" ? "" : esc(r.value)}</td><td class="n">${fmt(r.likely_ha)}</td>
+        <td class="n">${r.delta_likely_pct > 0 ? "+" : ""}${fmt(r.delta_likely_pct, 1)} %</td><td class="n">${fmt(r.cropland_ha)}</td>
+        <td class="n">${fmt(r.drivable_km, 1)}</td><td class="n">${r.tp} / ${r.fp} / ${r.fn} / ${r.tn}</td></tr>`).join("");
+      html += `<h3>Sensitivity: how much the numbers depend on our choices</h3>
+        <p>One parameter changed at a time; the 5 methods and the 3-of-5 vote are re-run each time. Headline numbers are not replaced.</p>
+        <div class="table-scroll"><table><tr><th>Parameter</th><th class="n">Value</th><th class="n">Likely flood, ha</th><th class="n">Change</th>
+        <th class="n">Cropland, ha</th><th class="n">Drivable roads, km</th><th class="n">Sample TP / FP / FN / TN</th></tr>${rows}</table></div>`;
+    }
+    if (lc.length) {
+      const rows = lc.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${fmt(r.likely_ha)}</td><td class="n">${fmt(r.likely_share_pct, 1)} %</td><td class="n">${fmt(r.possible_ha)}</td></tr>`).join("");
+      html += `<h3>Land cover inside the flood</h3>
+        <p>ESA WorldCover 2020. Bare soil and irrigated cropland are where wet-soil false alarms are most likely.</p>
+        <div class="table-scroll"><table><tr><th>Class</th><th class="n">Likely, ha</th><th class="n">Share</th><th class="n">Possible, ha</th></tr>${rows}</table></div>`;
+    }
+    return html;
   }
 
   function renderSample() {
@@ -792,7 +817,10 @@
       "validation_results.csv": "Result for each of the 36 check points", "exposed_roads_by_class.csv": "Road km by class",
       "method_comparison.csv": "All five methods compared", "example_points.csv": "Template for “Check your own points” (lat, lon, label)", "validation_metrics.csv": "Precision, recall, F1 on the sample", "new_flood_extent.gpkg": "Likely flood outline (GeoPackage)",
       "possible_flood_extent.gpkg": "Possible flood outline (GeoPackage)", "exposed_roads.gpkg": "Road pieces in the flood (GeoPackage)",
-      "exposed_cropland.tif": "Flooded cropland raster", "flood_votes.tif": "Methods agreeing per pixel (raster)",
+      "exposed_cropland.tif": "Flooded cropland raster", "sensitivity_analysis.csv": "How the numbers change when one parameter changes",
+      "flood_landcover.csv": "Flood area per land-cover class", "error_analysis.csv": "36 points with radar values and Sentinel-2 MNDWI",
+      "run_provenance.json": "Scene IDs, dates, CRS, all parameters, software versions",
+      "field_verification_pack.geojson": "Field tasks for the priority locations, with Galileo position fields", "flood_votes.tif": "Methods agreeing per pixel (raster)",
     };
     const roadsRows = meta.roads_by_class.map((r) => `<tr><td>${esc(r.highway)}</td><td>${r.is_drivable ? "Yes" : "No"}</td><td class="n">${fmt(r.exposed_km, 2)}</td></tr>`).join("");
     $("#downloads-body").innerHTML = `
