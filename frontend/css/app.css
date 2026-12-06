@@ -381,4 +381,3 @@ tr.hl td { background: var(--surface-tint); font-weight: 600; }
 .checker-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0; }
 .checker-row select { font: inherit; padding: 4px 6px; border: 1px solid var(--border-control); border-radius: var(--r-6); background: var(--surface); }
 .um { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 3px; box-shadow: var(--sh-control); transform: rotate(45deg); }
-td.n, th.n { white-space: nowrap; }

@@ -416,7 +416,7 @@
    "exposed_km": 0.02
   }
  ],
- "build": "20261206113435",
+ "build": "20261206092030",
  "ml": {
   "method": "ML_random_forest_selftrain",
   "flood_ha": 8759.8,
@@ -444,192 +444,6 @@
   "width": 2903,
   "height": 3018
  },
- "sensitivity": [
-  {
-   "parameter": "baseline",
-   "value": "",
-   "likely_ha": 11049.9,
-   "possible_ha": 15224.3,
-   "cropland_ha": 5944.5,
-   "drivable_km": 39.45,
-   "all_roads_km": 91.03,
-   "tp": 10,
-   "fp": 0,
-   "fn": 4,
-   "tn": 14,
-   "delta_likely_pct": 0.0
-  },
-  {
-   "parameter": "drop_db",
-   "value": -2.5,
-   "likely_ha": 11666.1,
-   "possible_ha": 15538.2,
-   "cropland_ha": 6260.1,
-   "drivable_km": 41.8,
-   "all_roads_km": 96.06,
-   "tp": 10,
-   "fp": 0,
-   "fn": 4,
-   "tn": 14,
-   "delta_likely_pct": 5.6
-  },
-  {
-   "parameter": "drop_db",
-   "value": -3.5,
-   "likely_ha": 10380.2,
-   "possible_ha": 14998.6,
-   "cropland_ha": 5620.6,
-   "drivable_km": 36.54,
-   "all_roads_km": 84.96,
-   "tp": 10,
-   "fp": 0,
-   "fn": 4,
-   "tn": 14,
-   "delta_likely_pct": -6.1
-  },
-  {
-   "parameter": "drop_db",
-   "value": -4.0,
-   "likely_ha": 9665.2,
-   "possible_ha": 14843.8,
-   "cropland_ha": 5290.1,
-   "drivable_km": 33.83,
-   "all_roads_km": 78.23,
-   "tp": 9,
-   "fp": 0,
-   "fn": 5,
-   "tn": 14,
-   "delta_likely_pct": -12.5
-  },
-  {
-   "parameter": "post_vv_db",
-   "value": -14.0,
-   "likely_ha": 11547.8,
-   "possible_ha": 15224.3,
-   "cropland_ha": 6307.3,
-   "drivable_km": 41.71,
-   "all_roads_km": 96.0,
-   "tp": 10,
-   "fp": 0,
-   "fn": 4,
-   "tn": 14,
-   "delta_likely_pct": 4.5
-  },
-  {
-   "parameter": "post_vv_db",
-   "value": -16.0,
-   "likely_ha": 10526.5,
-   "possible_ha": 15224.3,
-   "cropland_ha": 5586.7,
-   "drivable_km": 37.6,
-   "all_roads_km": 86.78,
-   "tp": 9,
-   "fp": 0,
-   "fn": 5,
-   "tn": 14,
-   "delta_likely_pct": -4.7
-  },
-  {
-   "parameter": "speckle_px",
-   "value": 3.0,
-   "likely_ha": 10458.2,
-   "possible_ha": 15426.1,
-   "cropland_ha": 5699.2,
-   "drivable_km": 37.15,
-   "all_roads_km": 84.97,
-   "tp": 9,
-   "fp": 0,
-   "fn": 5,
-   "tn": 14,
-   "delta_likely_pct": -5.4
-  },
-  {
-   "parameter": "speckle_px",
-   "value": 7.0,
-   "likely_ha": 11287.3,
-   "possible_ha": 15077.7,
-   "cropland_ha": 6007.2,
-   "drivable_km": 40.83,
-   "all_roads_km": 94.84,
-   "tp": 11,
-   "fp": 0,
-   "fn": 3,
-   "tn": 14,
-   "delta_likely_pct": 2.1
-  },
-  {
-   "parameter": "min_patch_px",
-   "value": 25.0,
-   "likely_ha": 11207.1,
-   "possible_ha": 15557.4,
-   "cropland_ha": 6052.4,
-   "drivable_km": 40.03,
-   "all_roads_km": 92.2,
-   "tp": 10,
-   "fp": 0,
-   "fn": 4,
-   "tn": 14,
-   "delta_likely_pct": 1.4
-  },
-  {
-   "parameter": "min_patch_px",
-   "value": 100.0,
-   "likely_ha": 10834.8,
-   "possible_ha": 14876.0,
-   "cropland_ha": 5795.6,
-   "drivable_km": 38.63,
-   "all_roads_km": 89.65,
-   "tp": 10,
-   "fp": 0,
-   "fn": 4,
-   "tn": 14,
-   "delta_likely_pct": -1.9
-  }
- ],
- "landcover": [
-  {
-   "worldcover_class": 40,
-   "name": "Cropland",
-   "likely_ha": 5944.5,
-   "possible_ha": 8588.0,
-   "likely_share_pct": 53.8
-  },
-  {
-   "worldcover_class": 60,
-   "name": "Bare / sparse vegetation",
-   "likely_ha": 3784.4,
-   "possible_ha": 4873.0,
-   "likely_share_pct": 34.2
-  },
-  {
-   "worldcover_class": 30,
-   "name": "Grassland",
-   "likely_ha": 1240.3,
-   "possible_ha": 1633.3,
-   "likely_share_pct": 11.2
-  },
-  {
-   "worldcover_class": 50,
-   "name": "Built-up",
-   "likely_ha": 61.6,
-   "possible_ha": 107.4,
-   "likely_share_pct": 0.6
-  },
-  {
-   "worldcover_class": 90,
-   "name": "Herbaceous wetland",
-   "likely_ha": 16.9,
-   "possible_ha": 19.4,
-   "likely_share_pct": 0.2
-  },
-  {
-   "worldcover_class": 10,
-   "name": "Tree cover",
-   "likely_ha": 2.1,
-   "possible_ha": 3.2,
-   "likely_share_pct": 0.0
-  }
- ],
  "downloads": [
   "example_points.csv",
   "summary_metrics.csv",
@@ -642,11 +456,6 @@
   "possible_flood_extent.gpkg",
   "exposed_roads.gpkg",
   "exposed_cropland.tif",
-  "flood_votes.tif",
-  "sensitivity_analysis.csv",
-  "flood_landcover.csv",
-  "error_analysis.csv",
-  "run_provenance.json",
-  "field_verification_pack.geojson"
+  "flood_votes.tif"
  ]
 }

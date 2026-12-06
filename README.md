@@ -78,56 +78,6 @@ true flooded area is probably **larger** than the headline value.
 Shown for transparency. The headline level (majority vote) was fixed **before** looking at these
 validation counts.
 
-### Error analysis: misses against optical evidence (`outputs/error_analysis.csv`)
-
-The reference labels come from Sentinel-2 MNDWI (water index, > 0 = water). Our detected points have a
-post-event MNDWI of **0.58 to 0.82** (clear open water). The 4 misses are all weaker:
-
-| Point | ΔVV (dB) | ΔVH (dB) | VV post (dB) | Votes | MNDWI pre → post | Likely cause |
-|---|---|---|---|---|---|---|
-| VAL-04 | +5.38 | +1.06 | −6.18 | 0/5 | −0.26 → 0.27 | radar got brighter: water among crops (double bounce) |
-| VAL-06 | +1.03 | +3.52 | −8.69 | 0/5 | −0.21 → 0.36 | same signature |
-| VAL-07 | −2.16 | +0.44 | −12.38 | 2/5 | −0.24 → 0.19 | weak, shallow or receding water; inside the *possible* layer |
-| VAL-13 | −1.18 | −3.79 | −12.74 | 2/5 | −0.46 → 0.50 | weak darkening; inside the *possible* layer |
-
-These are hypotheses consistent with the signal, not confirmed causes. The optical image is from 4 May and the
-radar from 5 May, so water may also have receded in between.
-
-### Sensitivity to parameter choices (`outputs/sensitivity_analysis.csv`, `scripts/sensitivity_analysis.py`)
-
-One parameter changed at a time; all 5 methods and the 3-of-5 vote are re-run. The headline numbers are not replaced.
-
-| Parameter | Value | Likely flood (ha) | Change | Cropland (ha) | Drivable km | Sample TP / FP / FN / TN |
-|---|---|---|---|---|---|---|
-| **Baseline** | | **11,050** | 0 | **5,945** | **39.5** | **10 / 0 / 4 / 14** |
-| Change threshold VV/VH | −2.5 dB | 11,666 | +5.6 % | 6,260 | 41.8 | 10 / 0 / 4 / 14 |
-| | −3.5 dB | 10,380 | −6.1 % | 5,621 | 36.5 | 10 / 0 / 4 / 14 |
-| | −4.0 dB | 9,665 | −12.5 % | 5,290 | 33.8 | 9 / 0 / 5 / 14 |
-| Open-water limit VV after | −14 dB | 11,548 | +4.5 % | 6,307 | 41.7 | 10 / 0 / 4 / 14 |
-| | −16 dB | 10,527 | −4.7 % | 5,587 | 37.6 | 9 / 0 / 5 / 14 |
-| Speckle filter window | 3 px | 10,458 | −5.4 % | 5,699 | 37.2 | 9 / 0 / 5 / 14 |
-| | 7 px | 11,287 | +2.1 % | 6,007 | 40.8 | 11 / 0 / 3 / 14 |
-| Minimum patch | 25 px | 11,207 | +1.4 % | 6,052 | 40.0 | 10 / 0 / 4 / 14 |
-| | 100 px | 10,835 | −1.9 % | 5,796 | 38.6 | 10 / 0 / 4 / 14 |
-
-The likely flood area stays within **9,665 to 11,666 ha (−12.5 % to +5.6 %)**, and **no variant produces a false
-positive** on the sample. The change threshold matters most. The voting makes the result stable: the Otsu-based
-methods do not depend on the fixed thresholds, so one choice can move at most some of the 5 votes.
-
-### Land cover inside the flood (`outputs/flood_landcover.csv`)
-
-| ESA WorldCover 2020 | Likely (ha) | Share | Possible (ha) |
-|---|---|---|---|
-| Cropland | 5,944.5 | 53.8 % | 8,588.0 |
-| Bare / sparse vegetation | 3,784.4 | 34.2 % | 4,873.0 |
-| Grassland | 1,240.3 | 11.2 % | 1,633.3 |
-| Built-up | 61.6 | 0.6 % | 107.4 |
-| Herbaceous wetland, tree cover | 19.0 | 0.2 % | 22.6 |
-
-Bare soil and irrigated cropland (88 % together) are where wet-soil false alarms are most likely. Only 18.9 ha
-(0.2 %) of the likely flood was already dark before the breach (filtered pre VV < −15 dB; 351.8 ha, 3.2 %, unfiltered),
-so almost all of it is a real change rather than pre-existing water or smooth soil.
-
 ### Precision, recall and F1 on the sample (`outputs/validation_metrics.csv`)
 
 Computed on the 28 points with a decided reference label (14 flooded, 14 non-flooded; the 8 uncertain
@@ -267,8 +217,6 @@ python scripts/tune_on_dev.py        # optional: dev points, threshold grid, per
 python scripts/run_pipeline.py       # writes all deliverables to outputs/ (~40 s)
 python scripts/sample_metrics.py     # precision / recall / F1 on the sample -> outputs/validation_metrics.csv
 python scripts/ml_selftrain.py       # optional ML experiment (needs scikit-learn), then re-run sample_metrics.py
-python scripts/sensitivity_analysis.py  # one-at-a-time sensitivity (~1 min) -> outputs/sensitivity_analysis.csv
-python scripts/extra_analysis.py     # land cover, error analysis, provenance, field pack -> outputs/
 python scripts/build_app_assets.py   # renders radar overlays + evidence chips to work/web_assets/
 python scripts/build_frontend_data.py  # exports everything the web map needs to frontend/data/
 python -m http.server 8765 --directory frontend   # interactive map at http://localhost:8765/
@@ -292,11 +240,6 @@ python -m http.server 8765 --directory frontend   # interactive map at http://lo
 | `outputs/validation_metrics.csv` | Precision, recall, F1, accuracy on the sample |
 | `outputs/ml_rf_flood_probability.tif` | Experimental: Random Forest flood probability 0–100 %, 255 = no data |
 | `outputs/ml_rf_comparison.csv` | Experimental: Random Forest area, exposure and sample counts |
-| `outputs/sensitivity_analysis.csv` | Headline numbers and sample counts when one parameter changes |
-| `outputs/flood_landcover.csv` | Likely / possible flood area per WorldCover class |
-| `outputs/error_analysis.csv` | The 36 points with radar values and Sentinel-2 MNDWI |
-| `outputs/run_provenance.json` | Scene IDs, dates, CRS, all parameters and thresholds, software versions, git commit |
-| `outputs/field_verification_pack.geojson` | The 15 priority locations as field tasks, with fields for the observation and a Galileo-based position |
 
 **Interactive map** (`frontend/`, plain HTML/JS + Leaflet, no build step; details in `frontend/README.md`):
 - Agreement threshold 1–5: flood layer, area, cropland and road totals update for every level.
@@ -348,7 +291,6 @@ Technical walkthrough of every algorithm, module and function: **[OVERVIEW.md](O
 ```
 src/flood_impact/   config, detection, methods (ensemble), exposure, validation, priority
 scripts/            tune_on_dev.py, run_pipeline.py, sample_metrics.py, ml_selftrain.py,
-                    sensitivity_analysis.py, extra_analysis.py,
                     build_app_assets.py, build_frontend_data.py
 frontend/           web map (HTML/CSS/JS + Leaflet); data/ generated by build_frontend_data.py
 deploy/             nginx config + post-deploy check; .github/workflows/deploy.yml = CI/CD

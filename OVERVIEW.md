@@ -329,8 +329,6 @@ Run them in this order, from the repository root, with the virtual environment a
 | `run_pipeline.py` | yes | The full analysis (§2, steps 1–6), about 40 s. | `outputs/` deliverables |
 | `sample_metrics.py` | no | Precision, recall, F1 and accuracy per method and vote level (plus RF if present). | `outputs/validation_metrics.csv` |
 | `ml_selftrain.py` | yes | Optional Random Forest self-training (§3.13), needs scikit-learn. Re-run `sample_metrics.py` afterwards. | `outputs/ml_rf_flood_probability.tif`, `outputs/ml_rf_comparison.csv` |
-| `sensitivity_analysis.py` | yes | One-at-a-time sensitivity: change threshold, open-water limit, speckle window, minimum patch; re-runs the 5 methods and vote. Area stays within −12.5 % to +5.6 % and no variant gives a false positive. | `outputs/sensitivity_analysis.csv` |
-| `extra_analysis.py` | yes | Land cover inside the flood, share already dark before the breach, error analysis with Sentinel-2 MNDWI, provenance (scene IDs, parameters, versions, git commit), field verification pack with Galileo position fields. | `outputs/flood_landcover.csv`, `error_analysis.csv`, `run_provenance.json`, `field_verification_pack.geojson` |
 | `build_app_assets.py` | yes | Reprojects radar images to EPSG:4326 PNGs (20 m), evidence chips per priority location, GeoJSON layers. | `work/web_assets/` |
 | `build_frontend_data.py` | yes | Packs everything for the web map (see below) and stamps a build version for cache-busting. | `frontend/data/`, the `?v=` stamps in `frontend/index.html` |
 
