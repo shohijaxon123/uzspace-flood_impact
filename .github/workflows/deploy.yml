@@ -4,11 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "app/**"
       - "frontend/**"
       - "outputs/**"
-      - ".streamlit/**"
-      - "requirements-app.txt"
       - "deploy/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
@@ -38,9 +35,8 @@ jobs:
         run: |
           # Only the listed paths are synced; excluded paths (.ssh, .venv, dotfiles) are never deleted
           rsync -az --delete --exclude '.venv' --exclude '.ssh' --exclude '.local' \
-            --include 'app/***' --include 'frontend/***' --include 'outputs/***' --include '.streamlit/***' \
-            --include 'deploy/***' --include 'requirements-app.txt' --exclude '*' \
+            --include 'frontend/***' --include 'outputs/***' --include 'deploy/***' --exclude '*' \
             ./ flood@${{ secrets.DEPLOY_HOST }}:/opt/flood-app/
 
-      - name: Install and restart
+      - name: Check deployment
         run: ssh flood@${{ secrets.DEPLOY_HOST }} 'bash /opt/flood-app/deploy/remote_deploy.sh'

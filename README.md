@@ -3,9 +3,8 @@
 > **Challenge 1: Flood Impact Analysis — Flood Extent and Exposed Assets**
 > Event: Sardoba Dam breach, Syrdarya Region, Uzbekistan (breach 2020-05-01)
 
-**Live demo: https://flood.thrasherzone.uk** (Streamlit app) and **https://flood.thrasherzone.uk/v2/**
-(static map-first frontend, see `frontend/README.md`). Both are deployed automatically from `main` by GitHub Actions;
-see [Deployment](#10-deployment).
+**Live demo: https://flood.thrasherzone.uk** (static map app, `frontend/`), deployed automatically
+from `main` by GitHub Actions; see [Deployment](#10-deployment).
 
 ## 1. Team
 
@@ -212,10 +211,13 @@ python scripts/tune_on_dev.py        # optional: dev points, threshold grid, per
 python scripts/run_pipeline.py       # writes all deliverables to outputs/ (~40 s)
 python scripts/sample_metrics.py     # precision / recall / F1 on the sample -> outputs/validation_metrics.csv
 python scripts/ml_selftrain.py       # optional ML experiment (needs scikit-learn), then re-run sample_metrics.py
-python scripts/build_app_assets.py   # renders map overlays + evidence chips to app/assets/
-python scripts/build_frontend_data.py  # exports data for the static frontend to frontend/data/
-streamlit run app/app.py             # interactive map
+python scripts/build_app_assets.py   # renders radar overlays + evidence chips to work/web_assets/
+python scripts/build_frontend_data.py  # exports everything the web map needs to frontend/data/
+python -m http.server 8765 --directory frontend   # interactive map at http://localhost:8765/
 ```
+
+`frontend/data/` is committed, so the map runs from a fresh clone with only the last command
+(no data pack, no Python packages).
 
 | Output | Description |
 |---|---|
@@ -233,22 +235,21 @@ streamlit run app/app.py             # interactive map
 | `outputs/ml_rf_flood_probability.tif` | Experimental: Random Forest flood probability 0–100 %, 255 = no data |
 | `outputs/ml_rf_comparison.csv` | Experimental: Random Forest area, exposure and sample counts |
 
-**Interactive map** (`streamlit run app/app.py`). It runs from `app/assets/` + `outputs/` only; the data pack is not needed.
-- Switch between the before / after / change radar images and an OSM or satellite basemap.
-- Flood layer with a slider: show pixels flagged by at least 1–5 methods.
-- Permanent water, exposed roads, and the 36 validation points coloured by result.
-- Ranked priority list; selecting a location zooms the map and shows evidence chips (before / after / change / votes).
-- Tabs for the method explanation, the sample check and downloads.
-
-**Static frontend** (`https://flood.thrasherzone.uk/v2/`, `frontend/`), additionally:
-- **AI flood probability layer** (experimental): the Random Forest probability (≥ 50 %, violet), and the
-  probability for any pixel on hover.
+**Interactive map** (`frontend/`, plain HTML/JS + Leaflet, no build step; details in `frontend/README.md`):
+- Agreement threshold 1–5: flood layer, area, cropland and road totals update for every level.
+- Before / swipe / after radar comparison, radar change image, permanent water, exposed roads,
+  priority markers and the 36 validation points coloured by result.
+- "Inspect first" list: priority locations grouped per named road, type filters, radar evidence per
+  location, "checked" marks, GeoJSON export. Hover a pixel to see method agreement, AI probability
+  and land cover. The whole view is kept in the URL ("Copy link to this view").
+- **AI flood probability layer** (experimental): the Random Forest probability (≥ 50 %, violet).
 - **Check your own points** (Sample check tab): upload a CSV (`lat`, `lon`, optional `label` =
   flooded / non_flooded / uncertain) or a GeoJSON of points. Each point is looked up in the browser on the
   original 10 m UTM grid (`frontend/data/pointinfo.png`), so the result is identical to the pipeline
   (the 36 check points reproduce 10 / 0 / 4 / 14 / 8). With labels it reports the 5 categories and
   precision / recall / F1, at any agreement level 1–5; results can be downloaded as CSV and shown on the map.
   Template: `frontend/data/downloads/example_points.csv`.
+- Method, Sample check (precision / recall / F1 table) and Downloads tabs.
 
 ## 8. AI-assisted components (disclosure)
 
@@ -257,8 +258,8 @@ We used AI tools during the hackathon and disclose them here, as the rules requi
 **AI-assisted (Claude by Anthropic, via Claude Code):**
 - Python pipeline code drafts: `src/flood_impact/` (detection, 5-method ensemble, exposure,
   validation, priority list) and `scripts/`.
-- Streamlit app (`app/`) and the static frontend (`frontend/`), implemented from our team's written
-  design spec (the v2 redesign brief was written by our team).
+- The web map (`frontend/`), implemented from our team's written design spec (the redesign brief
+  was written by our team). An earlier Streamlit prototype was replaced by it.
 - Deployment files (`deploy/`, `.github/workflows/deploy.yml`) and first drafts of this README.
 
 **Decided, run and checked by the team:**
@@ -283,26 +284,22 @@ running `scripts/run_pipeline.py` on the supplied data pack.
 src/flood_impact/   config, detection, methods (ensemble), exposure, validation, priority
 scripts/            tune_on_dev.py, run_pipeline.py, sample_metrics.py, ml_selftrain.py,
                     build_app_assets.py, build_frontend_data.py
-app/                Streamlit app; assets/ (chips, GeoJSON), static/ (map overlays, fonts)
-frontend/           static HTML/JS/Leaflet frontend (v2), data/ generated by build_frontend_data.py
-.streamlit/         theme (colours, Public Sans font)
+frontend/           web map (HTML/CSS/JS + Leaflet); data/ generated by build_frontend_data.py
+deploy/             nginx config + post-deploy check; .github/workflows/deploy.yml = CI/CD
 outputs/            final deliverables (committed)
 data/               data pack (git-ignored)
-work/               intermediate rasters (git-ignored)
+work/               intermediate rasters + web_assets/ (git-ignored)
 ```
 
 ## 10. Deployment
 
-The app is served at **https://flood.thrasherzone.uk**.
+The site is served at **https://flood.thrasherzone.uk** (old `/v2/` links redirect to it).
 
-Every push to `main` that changes `app/`, `outputs/`, `.streamlit/` or `deploy/` triggers the
-`Deploy app` workflow:
+Every push to `main` that changes `frontend/`, `outputs/` or `deploy/` triggers the `Deploy app` workflow:
 
-1. rsync the app files to `/opt/flood-app` on the server, as the unprivileged user `flood`;
-2. `deploy/remote_deploy.sh` installs `requirements-app.txt` into a venv and restarts the
-   `flood-app` systemd unit (`deploy/flood-app.service`, capped at 1 GB RAM and 1 CPU, listening
-   only on 127.0.0.1:8501);
-3. nginx (`deploy/nginx-flood.conf`, HTTPS via certbot) proxies the domain to Streamlit,
-   including the websocket.
+1. rsync `frontend/`, `outputs/` and `deploy/` to `/opt/flood-app` on the server, as the
+   unprivileged user `flood`;
+2. `deploy/remote_deploy.sh` checks that the files arrived (nothing is installed or restarted);
+3. nginx (`deploy/nginx-flood.conf`, HTTPS via certbot) serves `frontend/` as static files.
 
 Required repository secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`.

@@ -1,8 +1,0 @@
-{
-"type": "FeatureCollection",
-"name": "aoi",
-"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
-"features": [
-{ "type": "Feature", "properties": { "event_name": "Sardoba Dam Breach", "region": "Syrdarya Region, Uzbekistan", "breach_date": "2020-05-01", "pre_sar_date": "2020-04-23", "post_sar_date": "2020-05-05", "area_ha": 87612.54 }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 68.561835832130271, 40.349936092615167 ], [ 68.560064180896276, 40.621821045102429 ], [ 68.216864741483889, 40.620003760837989 ], [ 68.220018212812818, 40.348136074485403 ], [ 68.561835832130271, 40.349936092615167 ] ] ] } }
-]
-}

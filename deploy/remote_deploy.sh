@@ -1,25 +1,10 @@
 #!/usr/bin/env bash
 # Runs ON THE SERVER as user `flood` after CI has rsynced the files.
-# Requires the system package python3.12-venv (one-time, installed by an admin).
+# The site is static (frontend/, served by nginx), so nothing is installed or restarted:
+# this only checks that the files arrived.
 set -euo pipefail
 cd /opt/flood-app
-
-# (Re)create the venv if it is missing or incomplete (e.g. created without pip)
-if [ ! -x .venv/bin/pip ]; then
-  rm -rf .venv
-  python3 -m venv .venv
-fi
-.venv/bin/pip install --quiet --disable-pip-version-check -r requirements-app.txt
-
-sudo /usr/bin/systemctl restart flood-app
-
-for i in $(seq 1 30); do
-  if curl -fsS http://127.0.0.1:8501/_stcore/health >/dev/null 2>&1; then
-    echo "flood-app healthy"
-    exit 0
-  fi
-  sleep 1
+for f in frontend/index.html frontend/js/app.js frontend/data/meta.json frontend/data/pointinfo.png; do
+  [ -s "$f" ] || { echo "missing: $f" >&2; exit 1; }
 done
-echo "flood-app did not become healthy" >&2
-sudo /usr/bin/systemctl status flood-app --no-pager >&2 || true
-exit 1
+echo "frontend deployed: build $(grep -o '"build": "[0-9]*"' frontend/data/meta.json)"

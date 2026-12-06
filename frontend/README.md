@@ -1,14 +1,13 @@
 # Static frontend (v2)
 
 Hand-coded version of the flood explorer: plain HTML/CSS/JS with Leaflet. No build step.
-It is served at **https://flood.thrasherzone.uk/v2/**, next to the Streamlit app at `/`, which stays the
-safe demo version.
+It is served at **https://flood.thrasherzone.uk** (old `/v2/` links redirect there).
 
 ## Run locally
 
 ```bash
 python scripts/run_pipeline.py          # outputs/ (if not already there)
-python scripts/build_app_assets.py      # app/assets + app/static/overlays (reused here)
+python scripts/build_app_assets.py      # radar overlays + evidence chips -> work/web_assets/
 python scripts/build_frontend_data.py   # -> frontend/data/
 python -m http.server 8765 --directory frontend
 # open http://localhost:8765/

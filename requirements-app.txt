@@ -1,6 +1,0 @@
-# Minimal dependencies to SERVE the Streamlit app (no geoprocessing).
-# The full pipeline needs requirements.txt instead.
-streamlit==1.68.0
-folium==1.0.0
-streamlit-folium==0.28.1
-pandas==3.1.2

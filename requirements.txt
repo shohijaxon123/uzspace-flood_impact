@@ -16,7 +16,5 @@ scikit-learn>=1.4
 matplotlib>=3.8
 jupyterlab>=4.0
 
-# Interactive demo app
-streamlit>=1.30
-folium>=0.15
-streamlit-folium>=0.17
+# Web assets (build_app_assets.py, build_frontend_data.py)
+pillow>=10.0

@@ -1,4 +1,4 @@
-"""Pre-render lightweight web assets for the Streamlit app -> app/assets/.
+"""Pre-render lightweight web assets -> work/web_assets/ (input for build_frontend_data.py).
 
 - PNG overlays in EPSG:4326 (pre VV, post VV, VV change, ensemble votes, permanent water)
 - GeoJSON layers (AOI, exposed roads, validation points with results, priority points)
@@ -26,8 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from flood_impact import config as C  # noqa: E402
 from flood_impact.detection import load_inputs  # noqa: E402
 
-ASSETS = C.ROOT / "app" / "assets"
-OVERLAYS = C.ROOT / "app" / "static" / "overlays"   # served by Streamlit static serving
+ASSETS = C.WORK / "web_assets"
+OVERLAYS = ASSETS / "overlays"
 DOWNSAMPLE = 2          # 20 m display pixels keep PNGs small
 CHIP_HALF_PX = 60       # 1.2 km x 1.2 km evidence chips
 

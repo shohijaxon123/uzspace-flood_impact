@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from flood_impact import config as C  # noqa: E402
 from build_app_assets import to_wgs84  # noqa: E402  (same grid + bounds as the overlays)
 
-APP_ASSETS = C.ROOT / "app" / "assets"
-APP_OVERLAYS = C.ROOT / "app" / "static" / "overlays"
+APP_ASSETS = C.WORK / "web_assets"          # written by build_app_assets.py
+APP_OVERLAYS = APP_ASSETS / "overlays"
 DST = C.ROOT / "frontend" / "data"
 
 # Design tokens (frontend/css/tokens.css): --agree-1..5 and --permanent-water
